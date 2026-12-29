@@ -65,6 +65,8 @@ def test_admin_can_create_student_and_month_records(app, client):
         ).all()
         assert len(records) == 12
         assert all(item.status == "not_started" for item in records)
+        assert all(item.amount == Decimal("500.00") for item in records)
+        assert all(item.paid_amount == Decimal("0.00") for item in records)
 
 
 def test_admin_can_record_paid_month(app, client):
@@ -84,6 +86,7 @@ def test_admin_can_record_paid_month(app, client):
             academic_year=date.today().year,
             month_number=1,
             amount=Decimal("450.00"),
+            paid_amount=Decimal("0.00"),
             status="not_started",
         ))
         student_id = student.id
@@ -104,7 +107,162 @@ def test_admin_can_record_paid_month(app, client):
         ).one()
         assert record.status == "paid"
         assert record.amount == Decimal("450.00")
+        assert record.paid_amount == Decimal("450.00")
         assert record.paid_on == date(2026, 1, 10)
+
+
+def test_admin_can_record_partial_payment(app, client):
+    make_admin(app)
+    login_admin(client)
+    with app.app_context():
+        student = Student(
+            student_code="STU-003",
+            full_name="Tara Sen",
+            monthly_fee=Decimal("650.00"),
+        )
+        student.set_access_code("123456")
+        db.session.add(student)
+        db.session.flush()
+        db.session.add(FeeRecord(
+            student_id=student.id,
+            academic_year=date.today().year,
+            month_number=2,
+            amount=Decimal("650.00"),
+            paid_amount=Decimal("0.00"),
+            status="unpaid",
+        ))
+        student_id = student.id
+        db.session.commit()
+
+    response = client.post(
+        f"/admin/students/{student_id}/fees/{date.today().year}/2",
+        data={
+            "status": "unpaid",
+            "amount_due": "650",
+            "paid_amount": "250",
+            "paid_on": "2026-02-10",
+            "note": "First instalment",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+
+    with app.app_context():
+        record = FeeRecord.query.filter_by(
+            student_id=student_id, academic_year=date.today().year, month_number=2
+        ).one()
+        assert record.amount == Decimal("650.00")
+        assert record.paid_amount == Decimal("250.00")
+        assert record.balance_amount == Decimal("400.00")
+        assert record.display_status == "partial"
+
+
+def test_overpayment_is_rejected(app, client):
+    make_admin(app)
+    login_admin(client)
+    with app.app_context():
+        student = Student(
+            student_code="STU-004",
+            full_name="Nila Das",
+            monthly_fee=Decimal("300.00"),
+        )
+        student.set_access_code("123456")
+        db.session.add(student)
+        db.session.flush()
+        db.session.add(FeeRecord(
+            student_id=student.id,
+            academic_year=date.today().year,
+            month_number=3,
+            amount=Decimal("300.00"),
+            paid_amount=Decimal("0.00"),
+            status="unpaid",
+        ))
+        student_id = student.id
+        db.session.commit()
+
+    response = client.post(
+        f"/admin/students/{student_id}/fees/{date.today().year}/3",
+        data={
+            "status": "unpaid", "amount_due": "300",
+            "paid_amount": "350", "paid_on": "2026-03-10",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+    with app.app_context():
+        record = FeeRecord.query.filter_by(
+            student_id=student_id, academic_year=date.today().year, month_number=3
+        ).one()
+        assert record.paid_amount == Decimal("0.00")
+
+
+def test_monthly_fee_change_preserves_current_and_historical_records(app, client):
+    make_admin(app)
+    login_admin(client)
+    today = date.today()
+    previous_year, previous_month = (
+        (today.year - 1, 12) if today.month == 1 else (today.year, today.month - 1)
+    )
+    future_year = today.year + 1
+
+    with app.app_context():
+        student = Student(
+            student_code="STU-005",
+            full_name="Maya Roy",
+            monthly_fee=Decimal("500.00"),
+        )
+        student.set_access_code("123456")
+        db.session.add(student)
+        db.session.flush()
+        student_id = student.id
+        db.session.add_all([
+            FeeRecord(
+                student_id=student_id, academic_year=previous_year,
+                month_number=previous_month, amount=Decimal("500.00"),
+                paid_amount=Decimal("0.00"), status="unpaid",
+            ),
+            FeeRecord(
+                student_id=student_id, academic_year=today.year,
+                month_number=today.month, amount=Decimal("500.00"),
+                paid_amount=Decimal("0.00"), status="not_started",
+            ),
+            FeeRecord(
+                student_id=student_id, academic_year=future_year,
+                month_number=1, amount=Decimal("500.00"),
+                paid_amount=Decimal("0.00"), status="not_started",
+            ),
+        ])
+        db.session.commit()
+
+    response = client.post(
+        f"/admin/students/{student_id}/edit",
+        data={
+            "full_name": "Maya Roy",
+            "student_code": "STU-005",
+            "monthly_fee": "700",
+            "access_code": "",
+            "is_active": "on",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+
+    with app.app_context():
+        assert db.session.get(Student, student_id).monthly_fee == Decimal("700.00")
+        old_record = FeeRecord.query.filter_by(
+            student_id=student_id, academic_year=previous_year,
+            month_number=previous_month,
+        ).one()
+        current_record = FeeRecord.query.filter_by(
+            student_id=student_id, academic_year=today.year,
+            month_number=today.month,
+        ).one()
+        future_record = FeeRecord.query.filter_by(
+            student_id=student_id, academic_year=future_year, month_number=1,
+        ).one()
+        assert old_record.amount == Decimal("500.00")
+        assert current_record.amount == Decimal("500.00")
+        assert future_record.amount == Decimal("700.00")
 
 
 def test_student_sees_only_own_dashboard_and_fee_records(app, client):
@@ -123,12 +281,14 @@ def test_student_sees_only_own_dashboard_and_fee_records(app, client):
         db.session.flush()
         db.session.add(FeeRecord(
             student_id=own.id, academic_year=date.today().year,
-            month_number=1, amount=Decimal("300"), status="paid",
+            month_number=1, amount=Decimal("300"),
+            paid_amount=Decimal("100"), status="unpaid",
             paid_on=date(2026, 1, 8),
         ))
         db.session.add(FeeRecord(
             student_id=other.id, academic_year=date.today().year,
-            month_number=1, amount=Decimal("300"), status="unpaid",
+            month_number=1, amount=Decimal("300"),
+            paid_amount=Decimal("0"), status="unpaid",
         ))
         db.session.commit()
 
@@ -140,7 +300,8 @@ def test_student_sees_only_own_dashboard_and_fee_records(app, client):
     assert response.status_code == 200
     assert b"Mina Roy" in response.data
     assert b"Other Student" not in response.data
-    assert b"PAID" in response.data
+    assert b"PARTIAL" in response.data
+    assert b"Paid " in response.data
 
 
 def test_wrong_student_access_code_is_rejected(app, client):
