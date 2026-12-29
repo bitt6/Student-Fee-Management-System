@@ -33,14 +33,16 @@ The frontend and backend are served by the same Flask application. Student and p
 - Student sign-in using Student ID plus a private Access Code
 - Access Codes and Admin passwords are stored as one-way password hashes
 - Each new student receives 12 monthly fee records for the current year
-- Admin can set a month to Paid, Unpaid or Not started and record amount, date and note
+- Student-specific monthly fees (no fixed default amount) with a separate fee-due and amount-received value for each month
+- Admin can record full or partial payments, payment date and note; remaining balance is calculated automatically
+- Changing a student's default monthly fee affects future months only; existing and current-month records remain unchanged
 - Student can see only their own current-year payment history
 - Future months are not automatically marked Unpaid
 - Admin dashboard with live student and current-month fee summary
 - Three fixed subject areas: Math, Physical Science and Life Science
 - Separate PDF and Lecture sections marked Coming Soon
 - CSRF protection on HTML forms, login throttling and basic security headers
-- Automated tests for public routes, access control, student creation and fee updates
+- Automated tests for public routes, access control, student creation, full and partial payments, overpayment rejection and historical fee preservation
 
 This is an early working stage. Audit logs, tested backup/restore, persistent rate-limit storage and production end-to-end checks are still needed before real student records are used.
 
@@ -109,6 +111,12 @@ Run `python -m pytest -q`. GitHub Actions runs these tests on pushes and pull re
 
 Do not expose the Access Code, Admin password, SECRET_KEY or database URL in public messages or commit them to GitHub.
 
+## Monthly fee and payment model
+
+Each student has an editable default monthly fee. Each month stores its own fee-due snapshot and a separate `paid_amount`. Partial payment is shown when `paid_amount` is greater than zero but less than the amount due. The balance is `amount - paid_amount`. Changing the default fee affects future months only; historical and current-month fee records are preserved.
+
+After merging this feature, apply the schema migration with `flask --app run.py db upgrade` before starting the updated app.
+
 ## Schema changes
 
 After editing database models, generate a migration with `flask --app run.py db migrate -m "describe the schema change"`. Review the generated migration before committing it, then apply with `flask --app run.py db upgrade`.
@@ -118,6 +126,6 @@ After editing database models, generate a migration with `flask --app run.py db 
 - PDF / video upload and object storage
 - Notices management
 - Subject lesson/content management
-- Data export and backup automation
+- Automated Google Drive backup and restore (planned / separate pull request)
 - Audit log and production end-to-end browser testing
 - Railway database provisioning and live deployment
