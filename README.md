@@ -109,6 +109,10 @@ Run `python -m pytest -q`. GitHub Actions runs these tests on pushes and pull re
 
 Do not expose the Access Code, Admin password, SECRET_KEY or database URL in public messages or commit them to GitHub.
 
+## Backups
+
+With SQLite on a Railway volume, the app can back up the database to Google Drive every day, encrypted. Setup and restore steps: [docs/BACKUP.md](docs/BACKUP.md).
+
 ## Schema changes
 
 After editing database models, generate a migration with `flask --app run.py db migrate -m "describe the schema change"`. Review the generated migration before committing it, then apply with `flask --app run.py db upgrade`.
@@ -118,6 +122,6 @@ After editing database models, generate a migration with `flask --app run.py db 
 - PDF / video upload and object storage
 - Notices management
 - Subject lesson/content management
-- Data export and backup automation
+- Data export
 - Audit log and production end-to-end browser testing
 - Railway database provisioning and live deployment
