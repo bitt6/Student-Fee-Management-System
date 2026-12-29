@@ -1,4 +1,4 @@
-"""System endpoints. Student and payment APIs will be added after authentication."""
+"""Non-sensitive system endpoints."""
 from flask import Blueprint, jsonify
 
 api_bp = Blueprint("api", __name__)

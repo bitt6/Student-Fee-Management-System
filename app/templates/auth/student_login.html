@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Student login · Learn. Improve. Repeat.{% endblock %}
+{% block content %}
+<main class="auth-shell">
+  <a class="back-link" href="{{ url_for('auth.login_choice') }}">← BACK</a>
+  <section class="auth-card">
+    <div class="symbol-mark">✳</div>
+    <p class="eyebrow">YOUR PERSONAL SPACE</p>
+    <h1>Student<br><span>sign in.</span></h1>
+    <form method="post" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="student_code">STUDENT ID</label>
+      <input id="student_code" name="student_code" autocomplete="username" required maxlength="24" placeholder="e.g. STU-001">
+      <label for="access_code">ACCESS CODE</label>
+      <input id="access_code" name="access_code" type="password" autocomplete="current-password" required>
+      <button class="brutal-button button-red" type="submit">OPEN MY DASHBOARD <span>↗</span></button>
+    </form>
+    <p class="form-help">Use the Student ID and Access Code provided by your administrator.</p>
+  </section>
+</main>
+{% endblock %}

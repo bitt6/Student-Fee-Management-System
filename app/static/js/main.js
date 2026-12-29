@@ -23,6 +23,13 @@
     });
   });
 
+  document.querySelectorAll("form[data-confirm]").forEach((form) => {
+    form.addEventListener("submit", (event) => {
+      const message = form.dataset.confirm || "Are you sure?";
+      if (!window.confirm(message)) event.preventDefault();
+    });
+  });
+
   const todayLabel = document.getElementById("todayLabel");
   if (todayLabel) {
     todayLabel.textContent = new Intl.DateTimeFormat("en-IN", {

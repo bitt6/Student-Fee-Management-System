@@ -112,3 +112,111 @@ button{font:inherit}
   .notice-strip{padding:13px;gap:11px}.footer{flex-direction:column;font-size:7px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* Authentication, live admin pages and student payment views */
+.flash-stack{position:fixed;top:14px;right:14px;z-index:100;display:grid;gap:8px;max-width:min(380px,calc(100vw - 28px))}
+.flash{padding:12px 15px;border:2px solid var(--line);background:var(--white);box-shadow:var(--shadow-small);font-size:12px;font-weight:600}
+.flash-success{background:#e2e8d6}.flash-error{background:#f7d9d2}.flash-warning{background:#f4e7c9}
+.public-shell,.auth-shell,.form-page,.student-page{width:min(100% - 40px,1120px);margin:0 auto}
+.public-top,.student-top{display:flex;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid #d8cebd}
+.mono-note{font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.08em;color:#82786c}
+.public-hero{padding:76px 0 70px}
+.public-hero h1,.auth-card h1,.page-heading h1,.student-welcome h1{margin:0;font-family:"Space Grotesk",sans-serif;font-size:clamp(48px,8vw,86px);line-height:.93;letter-spacing:-.07em}
+.public-hero h1 span,.auth-card h1 span,.page-heading h1 span,.student-welcome h1 span{color:var(--red)}
+.login-choices{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+.brutal-button{min-height:48px;display:inline-flex;justify-content:center;align-items:center;gap:18px;padding:0 18px;border:2px solid var(--line);background:var(--white);box-shadow:var(--shadow-small);color:var(--ink);font-family:"DM Mono",monospace;font-size:10px;font-weight:500;letter-spacing:.06em;cursor:pointer;transition:transform .14s ease,box-shadow .14s ease,background .14s ease}
+.brutal-button:hover{transform:translate(-2px,-2px);box-shadow:5px 5px 0 var(--ink)}
+.brutal-button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
+.brutal-button span{font-size:16px}
+.button-red{background:var(--red);color:white}
+.compact-button{min-height:38px;padding:0 13px;font-size:9px;white-space:nowrap}
+.public-subjects{padding:25px 0 50px;border-top:1px solid #d8cebd}
+.public-subject-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.public-subject{min-height:120px;position:relative;display:flex;flex-direction:column;justify-content:space-between;padding:14px;border:2px solid var(--line);box-shadow:var(--shadow-small)}
+.public-subject span{font-family:"DM Mono",monospace;font-size:9px}
+.public-subject strong{font-family:"Space Grotesk",sans-serif;font-size:20px}
+.public-subject b{position:absolute;right:14px;top:24px;font-family:"Space Grotesk",sans-serif;font-size:37px;opacity:.65}
+.card-math{background:#f1d9d1}.card-physical{background:var(--blue-soft)}.card-life{background:var(--green-soft)}
+.auth-shell{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:35px 0}
+.back-link{align-self:flex-start;margin:0 0 20px;font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.07em;color:#746b60}
+.auth-card,.form-page-card{width:min(100%,490px);padding:30px;border:2px solid var(--line);background:var(--white);box-shadow:var(--shadow)}
+.auth-card .symbol-mark{margin-bottom:24px}
+.auth-card .eyebrow{margin-bottom:10px}
+.auth-card h1{font-size:52px;margin-bottom:27px}
+.auth-choice-stack{display:grid;gap:12px}
+.form-help{margin:15px 0 0;color:#82786c;font-size:11px;line-height:1.6}
+.stack-form{display:grid;gap:9px}
+.stack-form label,.fee-edit-form label{margin-top:6px;font-family:"DM Mono",monospace;font-size:9px;letter-spacing:.06em;color:#6f665b}
+.stack-form input,.search-row input,.fee-edit-form input,.fee-edit-form select{width:100%;min-height:43px;padding:10px 12px;border:1.5px solid #9b8f7e;border-radius:0;background:#fffdf8;color:var(--ink);font:13px "DM Sans",sans-serif;outline:none}
+.stack-form input:focus,.search-row input:focus,.fee-edit-form input:focus,.fee-edit-form select:focus{border:2px solid var(--red)}
+.stack-form button{margin-top:12px}
+.form-page{min-height:100vh;padding:45px 0}
+.form-page-card{margin:0 auto}
+.form-page-card h1{margin:0 0 23px;font-family:"Space Grotesk",sans-serif;font-size:36px;letter-spacing:-.06em}
+.check-label{display:flex;align-items:center;gap:9px;margin:12px 0;font:11px "DM Sans",sans-serif!important;letter-spacing:0!important}
+.check-label input{width:16px;min-height:16px}
+.danger-form{margin-top:20px;padding-top:17px;border-top:1px solid #e0d7ca}
+.danger-button{border:1px solid var(--red);background:#fff4f1;color:#a51e19;padding:10px 12px;font:9px "DM Mono",monospace;cursor:pointer}
+.logout-form{margin-top:12px}
+.text-button{padding:8px 0;border:0;background:transparent;color:#6c6257;font:9px "DM Mono",monospace;letter-spacing:.07em;cursor:pointer}
+.admin-summary{margin-top:25px;min-height:150px}
+.money-total{display:block;margin-top:20px;font:700 38px "Space Grotesk",sans-serif}
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}
+.action-card{min-height:130px;position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:18px;border:2px solid var(--line);background:var(--white);box-shadow:var(--shadow-small)}
+.action-card>span{font-size:24px;color:var(--red)}
+.action-card strong{font:11px "DM Mono",monospace}
+.action-card small{font-size:10px;color:#82786c}
+.action-card>b{position:absolute;right:17px;bottom:14px;font-size:19px}
+.action-red{background:var(--red-soft)}
+.page-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:45px 0 25px}
+.page-heading h1{font-size:clamp(40px,6vw,60px)}
+.page-heading .eyebrow{margin-bottom:9px}
+.table-panel{min-height:200px}
+.search-row{display:flex;gap:10px;margin-bottom:18px}
+.search-row input{max-width:340px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:12px}
+th{padding:12px 10px;border-bottom:2px solid var(--line);font:9px "DM Mono",monospace;white-space:nowrap}
+td{padding:13px 10px;border-bottom:1px solid #e5ddcf;white-space:nowrap}
+.mono-cell{font-family:"DM Mono",monospace;font-size:10px}
+.table-actions{display:flex;gap:10px}
+.table-actions a{font:9px "DM Mono",monospace;text-decoration:underline;text-underline-offset:3px}
+.status-pill{display:inline-block;padding:5px 8px;border:1px solid var(--line);font:8px "DM Mono",monospace;letter-spacing:.04em}
+.status-active,.status-paid{background:#e2e8d6}.status-inactive{background:#eee8df;color:#777066}
+.status-unpaid{background:#f7d9d2}.status-not-started{background:#eee8df;color:#777066}
+.empty-table{text-align:center;color:#82786c;padding:30px}
+.fees-list{display:grid;gap:10px}
+.fee-row-card{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:center;padding:14px;border:2px solid var(--line);background:var(--white);box-shadow:2px 2px 0 var(--ink)}
+.fee-month-title{display:flex;align-items:center;gap:10px}
+.month-index{width:32px;height:32px;display:grid;place-items:center;border:1.5px solid var(--line);background:#f0e5d4;font:10px "DM Mono",monospace}
+.fee-month-title h2{margin:0;font:600 15px "Space Grotesk",sans-serif}
+.fee-month-title small{color:#82786c;font:9px "DM Mono",monospace}
+.fee-edit-form{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr auto;gap:9px;align-items:end}
+.fee-edit-form label{display:grid;gap:5px;margin:0}
+.fee-edit-form input,.fee-edit-form select{min-height:36px;padding:7px 8px;font-size:11px}
+.student-page{min-height:100vh}
+.student-top{margin-bottom:38px}
+.student-welcome{padding:20px 0 28px}
+.student-welcome h1{font-size:clamp(42px,7vw,68px)}
+.student-profile-card{display:flex;gap:50px;padding:17px;border:2px solid var(--line);background:var(--white);box-shadow:var(--shadow-small)}
+.student-profile-card>div{display:grid;gap:8px}
+.student-profile-card strong{font:600 16px "Space Grotesk",sans-serif}
+.student-month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.student-month-card{min-height:125px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:13px;border:2px solid var(--line);background:var(--white);box-shadow:2px 2px 0 var(--ink)}
+.student-month-card h3{margin:0;font:600 15px "Space Grotesk",sans-serif}
+.student-month-card small{color:#82786c;font-size:9px}
+@media(max-width:1000px){.fee-row-card{grid-template-columns:1fr}.fee-edit-form{grid-template-columns:repeat(2,1fr)}.fee-edit-form button{grid-column:1/-1}}
+@media(max-width:650px){
+  .public-shell,.auth-shell,.form-page,.student-page{width:calc(100% - 30px)}
+  .public-top{padding:16px 0}.mono-note{font-size:7px}
+  .public-hero{padding:60px 0 48px}.public-hero h1{font-size:clamp(43px,12vw,65px)}
+  .public-subject-grid{grid-template-columns:1fr}.public-subject{min-height:90px}
+  .auth-shell{padding:25px 0}.auth-card,.form-page-card{padding:22px;box-shadow:3px 3px 0 var(--ink)}
+  .auth-card h1{font-size:45px}.login-choices{display:grid}
+  .page-heading{align-items:flex-start;flex-direction:column;padding:30px 0 20px}
+  .action-grid{grid-template-columns:1fr}
+  .fee-row-card{padding:12px;gap:12px}.fee-edit-form{grid-template-columns:1fr 1fr}
+  .fee-edit-form .note-field{grid-column:1/-1}
+  .student-top{margin-bottom:25px}.student-profile-card{gap:20px;justify-content:space-between}
+  .student-profile-card strong{font-size:13px}.student-month-grid{grid-template-columns:repeat(2,1fr)}
+}

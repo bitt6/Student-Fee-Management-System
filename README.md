@@ -1,6 +1,6 @@
 # Student Fee Management System
 
-A responsive student workspace and fee-management application. This repository currently contains the initial integrated Flask foundation and UI shell.
+A responsive student workspace with a Flask backend and a PostgreSQL-ready database.
 
 ## Design direction
 
@@ -9,97 +9,115 @@ A responsive student workspace and fee-management application. This repository c
 - Restrained transitions and mobile-first responsive layout
 - No product name in the visible interface; the page uses **LEARN. IMPROVE. REPEAT.**
 - The only learning subjects are Math, Physical Science and Life Science
-- PDF Library and Lecture Library are reserved as separate future sections
+- PDF Library and Lecture Library are separate placeholders for a later phase
 
 ## Technology
 
-- **Frontend:** Jinja templates, HTML, CSS and vanilla JavaScript
-- **Backend / web server:** Python and Flask
-- **Database layer:** Flask-SQLAlchemy
-- **Database:** PostgreSQL in production; SQLite for local development
-- **Migrations:** Flask-Migrate / Alembic
-- **Production server:** Gunicorn
-- **Hosting target:** Railway
-- **Source control and tests:** GitHub and GitHub Actions
+- Frontend: Jinja templates, HTML, CSS and vanilla JavaScript
+- Backend and web server: Python / Flask
+- Database: PostgreSQL in production; SQLite for local development
+- ORM and schema migrations: Flask-SQLAlchemy and Flask-Migrate / Alembic
+- Authentication: Flask-Login, CSRF-protected forms and Werkzeug password hashing
+- Login throttling: Flask-Limiter (configure Redis storage for multi-instance production)
+- Production server: Gunicorn
+- Hosting target: Railway
+- Source control and CI: GitHub and GitHub Actions
 
-The frontend is served by the same Flask application that exposes the backend API. This avoids maintaining two separate web services in the first release.
+The frontend and backend are served by the same Flask application. Student and payment records are not exposed through public API routes.
 
-## Project structure
+## Current features
+
+- Separate Admin and Student sign-in
+- Admin account creation through a server-side CLI command
+- Student records: create, search, edit and deactivate
+- Student sign-in using Student ID plus a private Access Code
+- Access Codes and Admin passwords are stored as one-way password hashes
+- Each new student receives 12 monthly fee records for the current year
+- Admin can set a month to Paid, Unpaid or Not started and record amount, date and note
+- Student can see only their own current-year payment history
+- Future months are not automatically marked Unpaid
+- Admin dashboard with live student and current-month fee summary
+- Three fixed subject areas: Math, Physical Science and Life Science
+- Separate PDF and Lecture sections marked Coming Soon
+- CSRF protection on HTML forms, login throttling and basic security headers
+- Automated tests for public routes, access control, student creation and fee updates
+
+This is an early working stage. Audit logs, tested backup/restore, persistent rate-limit storage and production end-to-end checks are still needed before real student records are used.
+
+## Project layout
 
 ```text
 .
 ├── app/
 │   ├── routes/
+│   │   ├── admin.py
 │   │   ├── api.py
-│   │   └── main.py
-│   ├── static/
-│   │   ├── css/style.css
-│   │   └── js/main.js
+│   │   ├── auth.py
+│   │   ├── main.py
+│   │   └── student.py
+│   ├── static/css/style.css
+│   ├── static/js/main.js
 │   ├── templates/
-│   │   ├── base.html
-│   │   └── index.html
+│   │   ├── admin/
+│   │   ├── auth/
+│   │   └── student/
 │   ├── extensions.py
 │   ├── models.py
 │   └── __init__.py
-├── tests/test_app.py
+├── migrations/
+│   └── versions/0001_initial_schema.py
+├── tests/
 ├── .env.example
-├── .gitignore
 ├── Procfile
 ├── config.py
 ├── requirements.txt
-├── requirements-dev.txt
 └── run.py
 ```
 
-## Run locally
+## Local setup
 
 Python 3.12 or newer is recommended.
 
-1. Create and activate a virtual environment.
-2. Install dependencies: `pip install -r requirements-dev.txt`
-3. Copy `.env.example` to `.env` and set a strong local `SECRET_KEY`.
-4. Initialize migrations once: `flask --app run.py db init`
-5. Generate the first migration: `flask --app run.py db migrate -m "initial database schema"`
-6. Apply it: `flask --app run.py db upgrade`
-7. Start the development server: `python run.py`
-8. Open `http://127.0.0.1:5000`.
+1. Clone this repository.
+2. Create and activate a virtual environment.
+3. Install packages: `pip install -r requirements-dev.txt`
+4. Copy `.env.example` to `.env`.
+5. Put a long random value in `SECRET_KEY` inside `.env`.
+6. For local HTTP development, keep `COOKIE_SECURE=false`.
+7. Apply the committed database schema: `flask --app run.py db upgrade`
+8. Create the first administrator: `flask --app run.py create-admin`
+9. Start the web app: `python run.py`
+10. Open `http://127.0.0.1:5000`.
 
-Do not run `db init` again after a `migrations/` directory has been committed.
+The Admin password is entered through a hidden terminal prompt and is never stored as plain text. Create the admin after the database migration has completed.
 
 ## Tests
 
-Run `pytest -q`. GitHub Actions runs the test suite on pushes and pull requests to `main`.
+Run `python -m pytest -q`. GitHub Actions runs these tests on pushes and pull requests to `main`.
 
 ## Railway deployment preparation
 
-- Create a Railway web service from this GitHub repository.
-- Add a Railway PostgreSQL database.
-- Set `DATABASE_URL` to Railway's database connection variable.
-- Set a long random `SECRET_KEY`.
-- Set `COOKIE_SECURE=true` when serving through HTTPS.
-- The Procfile starts Gunicorn and binds to Railway's `PORT`.
+1. Create a Railway web service from this repository.
+2. Add a Railway PostgreSQL database.
+3. Set `DATABASE_URL` to the PostgreSQL connection variable provided by Railway.
+4. Set `SECRET_KEY` to a long, random secret.
+5. Set `COOKIE_SECURE=true` when the website is served over HTTPS.
+6. Set `RATELIMIT_STORAGE_URI` to a persistent Redis connection URL for multi-instance production. Without it, login limits are stored only in process memory.
+7. Deploy the service. The Procfile starts Gunicorn and binds to Railway's `PORT`.
+8. Apply the committed schema once: `flask --app run.py db upgrade`.
+9. Run `flask --app run.py create-admin` in a secure interactive server console to create the first admin.
 
-Database migrations must be applied as a controlled deployment step before enabling features that depend on the new schema.
+Do not expose the Access Code, Admin password, SECRET_KEY or database URL in public messages or commit them to GitHub.
 
-## Current implementation status
+## Schema changes
 
-This is the **foundation stage**, not the finished fee-management product.
+After editing database models, generate a migration with `flask --app run.py db migrate -m "describe the schema change"`. Review the generated migration before committing it, then apply with `flask --app run.py db upgrade`.
 
-Implemented:
-- Flask application factory and route blueprints
-- PostgreSQL-compatible database configuration
-- Student and monthly fee data models
-- Health endpoint
-- Responsive visual workspace shell
-- Separate subject cards and reserved PDF / lecture sections
-- Basic automated tests and GitHub Actions workflow
+## Not implemented yet
 
-Not implemented yet:
-- Admin and student authentication
-- Student create / edit / deactivate workflows
-- Payment recording and 12-month fee calculations
-- Real database-backed dashboard metrics
-- PDF / video storage
-- Railway deployment and production database migration
-
-Student and payment records are not exposed through public API endpoints in this foundation stage. Authentication and authorization will be added before those records are made available online.
+- PDF / video upload and object storage
+- Notices management
+- Subject lesson/content management
+- Data export and backup automation
+- Audit log and production end-to-end browser testing
+- Railway database provisioning and live deployment

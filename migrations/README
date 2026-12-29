@@ -1,0 +1,9 @@
+Migration scripts for the student fee management database.
+
+Apply committed migrations with:
+    flask --app run.py db upgrade
+
+Generate a new migration after changing models with:
+    flask --app run.py db migrate -m "describe the schema change"
+
+Always review generated migration code before deploying it.

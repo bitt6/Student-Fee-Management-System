@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Admin login · Learn. Improve. Repeat.{% endblock %}
+{% block content %}
+<main class="auth-shell">
+  <a class="back-link" href="{{ url_for('auth.login_choice') }}">← BACK</a>
+  <section class="auth-card">
+    <div class="symbol-mark">✳</div>
+    <p class="eyebrow">PRIVATE WORKSPACE</p>
+    <h1>Admin<br><span>sign in.</span></h1>
+    <form method="post" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="username">USERNAME</label>
+      <input id="username" name="username" autocomplete="username" required maxlength="60">
+      <label for="password">PASSWORD</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <button class="brutal-button button-red" type="submit">SIGN IN <span>↗</span></button>
+    </form>
+    <p class="form-help">Admin accounts are created from the server command line.</p>
+  </section>
+</main>
+{% endblock %}

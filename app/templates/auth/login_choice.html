@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Choose sign in · Learn. Improve. Repeat.{% endblock %}
+{% block content %}
+<main class="auth-shell">
+  <a class="back-link" href="{{ url_for('main.home') }}">← BACK HOME</a>
+  <section class="auth-card">
+    <div class="symbol-mark">✳</div>
+    <p class="eyebrow">WELCOME BACK</p>
+    <h1>Choose your<br><span>way in.</span></h1>
+    <div class="auth-choice-stack">
+      <a class="brutal-button button-red" href="{{ url_for('auth.student_login') }}">STUDENT LOGIN <span>↗</span></a>
+      <a class="brutal-button" href="{{ url_for('auth.admin_login') }}">ADMIN LOGIN <span>↗</span></a>
+    </div>
+    <p class="form-help">Select the account type assigned to you.</p>
+  </section>
+</main>
+{% endblock %}
