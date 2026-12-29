@@ -112,7 +112,7 @@ def new_student():
 @admin_bp.route("/students/<int:student_id>/edit", methods=["GET", "POST"])
 @admin_required
 def edit_student(student_id):
-    student = Student.query.get_or_404(student_id)
+    student = db.get_or_404(Student, student_id)
     if request.method == "POST":
         name = request.form.get("full_name", "").strip()
         code = request.form.get("student_code", "").strip().upper()
@@ -150,7 +150,7 @@ def edit_student(student_id):
 @admin_bp.post("/students/<int:student_id>/deactivate")
 @admin_required
 def deactivate_student(student_id):
-    student = Student.query.get_or_404(student_id)
+    student = db.get_or_404(Student, student_id)
     student.is_active = False
     db.session.commit()
     flash("Student deactivated. Payment history has been kept.", "success")
@@ -160,7 +160,7 @@ def deactivate_student(student_id):
 @admin_bp.get("/students/<int:student_id>/fees")
 @admin_required
 def student_fees(student_id):
-    student = Student.query.get_or_404(student_id)
+    student = db.get_or_404(Student, student_id)
     year = request.args.get("year", type=int) or date.today().year
     records = {
         record.month_number: record
@@ -179,7 +179,7 @@ def student_fees(student_id):
 def update_fee(student_id, year, month):
     if month < 1 or month > 12 or year < 2000 or year > 2200:
         abort(404)
-    student = Student.query.get_or_404(student_id)
+    student = db.get_or_404(Student, student_id)
     record = FeeRecord.query.filter_by(
         student_id=student.id, academic_year=year, month_number=month
     ).first()
