@@ -14,15 +14,21 @@ depends_on = None
 
 
 def upgrade():
-    op.add_column(
-        "fee_records",
-        sa.Column(
-            "paid_amount",
-            sa.Numeric(10, 2),
-            nullable=False,
-            server_default=sa.text("0.00"),
-        ),
-    )
+    # batch_alter_table keeps the migration compatible with SQLite and PostgreSQL.
+    with op.batch_alter_table("fee_records") as batch_op:
+        batch_op.add_column(
+            sa.Column(
+                "paid_amount",
+                sa.Numeric(10, 2),
+                nullable=False,
+                server_default=sa.text("0.00"),
+            )
+        )
+        batch_op.create_check_constraint(
+            "ck_fee_paid_amount_nonnegative",
+            "paid_amount >= 0",
+        )
+
     # Before this migration, amount represented the full amount for records marked
     # Paid. Preserve those existing payments as fully paid during the transition.
     op.execute(
@@ -33,4 +39,8 @@ def upgrade():
 
 
 def downgrade():
-    op.drop_column("fee_records", "paid_amount")
+    with op.batch_alter_table("fee_records") as batch_op:
+        batch_op.drop_constraint(
+            "ck_fee_paid_amount_nonnegative", type_="check"
+        )
+        batch_op.drop_column("paid_amount")
