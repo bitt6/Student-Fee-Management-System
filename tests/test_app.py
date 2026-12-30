@@ -182,7 +182,7 @@ def test_admin_fee_report_and_dashboard_totals(app, client):
             FeeRecord(
                 student_id=paid_student.id, academic_year=today.year,
                 month_number=today.month, amount=Decimal("500.00"),
-                status="paid", paid_on=today,
+                paid_amount=Decimal("500.00"), status="paid", paid_on=today,
             ),
             FeeRecord(
                 student_id=unpaid_student.id, academic_year=today.year,
