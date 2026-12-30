@@ -51,14 +51,26 @@
         <a class="brutal-button compact-button button-red" href="{{ url_for('student.learning_resource_detail', resource_id=item.id) }}">OPEN <span>↗</span></a>
       </div>
     </article>
-    {% else %}
-    <div class="empty-library panel" data-reveal>
-      <div class="empty-icon">⌕</div>
-      <h3>No material in this section yet</h3>
-      <p>New lectures, PDFs and suggestions uploaded by your administrator will appear here.</p>
-      <a class="text-button" href="{{ url_for('student.learning_library') }}">VIEW ALL MATERIAL ↗</a>
-    </div>
     {% endfor %}
+    {% if type_filter == 'all' %}
+      {% for type_key in ['lecture', 'pdf', 'suggestion'] %}
+        {% if counts[type_key] == 0 %}
+        <article class="student-resource-card coming-soon-card" data-reveal>
+          <div class="resource-card-top"><span class="resource-kind kind-{{ type_key }}">{{ resource_types[type_key] }}</span><span class="coming-tag">COMING SOON</span></div>
+          <p class="eyebrow">{{ subjects[subject_filter] if subject_filter in subjects else 'ALL SUBJECTS' }}</p>
+          <h2>{{ resource_types[type_key] }} Coming Soon</h2>
+          <p>This section is ready. Your administrator will add {{ resource_types[type_key]|lower }} here later.</p>
+        </article>
+        {% endif %}
+      {% endfor %}
+    {% elif not resources %}
+      <article class="student-resource-card coming-soon-card" data-reveal>
+        <div class="resource-card-top"><span class="resource-kind kind-{{ type_filter }}">{{ resource_types[type_filter] }}</span><span class="coming-tag">COMING SOON</span></div>
+        <p class="eyebrow">{{ subjects[subject_filter] if subject_filter in subjects else 'ALL SUBJECTS' }}</p>
+        <h2>{{ resource_types[type_filter] }} Coming Soon</h2>
+        <p>This section is ready. Your administrator will add {{ resource_types[type_filter]|lower }} here later.</p>
+      </article>
+    {% endif %}
   </section>
   <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>STUDENT LEARNING LIBRARY <b>✳</b></span></footer>
 </main>
