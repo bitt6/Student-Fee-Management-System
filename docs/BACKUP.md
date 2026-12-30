@@ -34,7 +34,7 @@ Save it somewhere outside Railway and GitHub, such as a password manager. **If y
 
 rclone's shared client ID is being retired, so you need your own. It is free.
 
-1. Open <https://console.cloud.google.com> and create a new project. Do not add a billing account.
+1. Open <https://console.cloud.google.com> and select the existing project that already has the Drive API and Google Auth Platform app. Do not add a billing account.
 2. **APIs & Services → Library**: enable **Google Drive API**.
 3. **Google Auth Platform → Branding**: enter an app name and your email address. Choose audience **External**.
 4. **Data Access → Add or remove scopes**: add only `https://www.googleapis.com/auth/drive.file`. With it, rclone can see only files it created itself.
@@ -74,7 +74,7 @@ In the web service's **Variables** tab:
 
 | Variable | Value |
 |---|---|
-| `BACKUP_ENABLED` | `false` until token/key are set and the first backup is tested; enable only afterwards |
+| `BACKUP_ENABLED` | Keep `false` until the OAuth token and encryption key are set; then change to `true` for the first controlled backup test |
 | `BACKUP_ENCRYPTION_KEY` | the key from step 2 |
 | `RCLONE_CONFIG_GDRIVE_TYPE` | `drive` |
 | `RCLONE_CONFIG_GDRIVE_SCOPE` | `drive.file` |
