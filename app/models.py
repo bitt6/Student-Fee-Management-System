@@ -132,3 +132,53 @@ class FeeRecord(db.Model):
             f"<FeeRecord student={self.student_id} "
             f"year={self.academic_year} month={self.month_number}>"
         )
+
+
+class LearningResource(db.Model):
+    """A private R2-backed learning file shown to signed-in students."""
+
+    __tablename__ = "learning_resources"
+    __table_args__ = (
+        CheckConstraint(
+            "subject IN ('math', 'physical_science', 'life_science')",
+            name="ck_learning_resource_subject",
+        ),
+        CheckConstraint(
+            "resource_type IN ('lecture', 'pdf', 'suggestion')",
+            name="ck_learning_resource_type",
+        ),
+        CheckConstraint("file_size_bytes > 0", name="ck_learning_resource_file_size"),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(160), nullable=False, index=True)
+    description = db.Column(db.String(1000), nullable=False, default="")
+    subject = db.Column(db.String(32), nullable=False, index=True)
+    resource_type = db.Column(db.String(20), nullable=False, index=True)
+    original_filename = db.Column(db.String(255), nullable=False)
+    object_key = db.Column(db.String(512), nullable=False, unique=True)
+    content_type = db.Column(db.String(120), nullable=False)
+    file_size_bytes = db.Column(db.BigInteger, nullable=False)
+    is_published = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    uploaded_by_admin_id = db.Column(
+        db.Integer, db.ForeignKey("admin_users.id", ondelete="SET NULL"),
+        nullable=True, index=True,
+    )
+    created_at = db.Column(
+        db.DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.now(timezone.utc), index=True,
+    )
+
+    uploaded_by = db.relationship("AdminUser", lazy="joined")
+
+    @property
+    def file_size_label(self):
+        size = float(self.file_size_bytes or 0)
+        for unit in ("B", "KB", "MB", "GB"):
+            if size < 1024 or unit == "GB":
+                return f"{size:.1f} {unit}" if unit != "B" else f"{int(size)} B"
+            size /= 1024
+        return f"{size:.1f} GB"
+
+    def __repr__(self):
+        return f"<LearningResource {self.id}: {self.title}>"
