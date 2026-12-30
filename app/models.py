@@ -182,3 +182,26 @@ class LearningResource(db.Model):
 
     def __repr__(self):
         return f"<LearningResource {self.id}: {self.title}>"
+
+
+class RoutineSlot(db.Model):
+    """One subject lesson in the weekly class timetable."""
+
+    __tablename__ = "routine_slots"
+    __table_args__ = (
+        UniqueConstraint("weekday", "subject", name="uq_routine_slot_day_subject"),
+        CheckConstraint("weekday BETWEEN 0 AND 6", name="ck_routine_slot_weekday"),
+        CheckConstraint(
+            "subject IN ('math', 'physical_science', 'life_science')",
+            name="ck_routine_slot_subject",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    weekday = db.Column(db.Integer, nullable=False, index=True)  # Monday=0 ... Sunday=6
+    subject = db.Column(db.String(32), nullable=False)
+    start_time = db.Column(db.String(5), nullable=False)
+    end_time = db.Column(db.String(5), nullable=False)
+
+    def __repr__(self):
+        return f"<RoutineSlot day={self.weekday} subject={self.subject}>"
