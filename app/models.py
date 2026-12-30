@@ -134,6 +134,31 @@ class FeeRecord(db.Model):
         )
 
 
+class LearningTopic(db.Model):
+    """A chapter or topic inside a subject's learning library."""
+
+    __tablename__ = "learning_topics"
+    __table_args__ = (
+        UniqueConstraint("subject", "title", name="uq_learning_topic_subject_title"),
+        CheckConstraint(
+            "subject IN ('math', 'physical_science', 'life_science')",
+            name="ck_learning_topic_subject",
+        ),
+    )
+
+    id = db.Column(db.Integer, primary_key=True)
+    subject = db.Column(db.String(32), nullable=False, index=True)
+    title = db.Column(db.String(160), nullable=False)
+    description = db.Column(db.String(1000), nullable=False, default="")
+    sort_order = db.Column(db.Integer, nullable=False, default=0)
+    is_published = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
+    resources = db.relationship("LearningResource", back_populates="topic", lazy="select")
+
+
 class LearningResource(db.Model):
     """A private R2-backed learning file shown to signed-in students."""
 
@@ -154,6 +179,7 @@ class LearningResource(db.Model):
     title = db.Column(db.String(160), nullable=False, index=True)
     description = db.Column(db.String(1000), nullable=False, default="")
     subject = db.Column(db.String(32), nullable=False, index=True)
+    topic_id = db.Column(db.Integer, db.ForeignKey("learning_topics.id", ondelete="SET NULL"), nullable=True, index=True)
     resource_type = db.Column(db.String(20), nullable=False, index=True)
     original_filename = db.Column(db.String(255), nullable=False)
     object_key = db.Column(db.String(512), nullable=False, unique=True)
@@ -170,6 +196,7 @@ class LearningResource(db.Model):
     )
 
     uploaded_by = db.relationship("AdminUser", lazy="joined")
+    topic = db.relationship("LearningTopic", back_populates="resources")
 
     @property
     def file_size_label(self):
@@ -205,3 +232,12 @@ class RoutineSlot(db.Model):
 
     def __repr__(self):
         return f"<RoutineSlot day={self.weekday} subject={self.subject}>"
+
+    @property
+    def start_time_display(self):
+        return datetime.strptime(self.start_time, "%H:%M").strftime("%I:%M %p").lstrip("0")
+
+    @property
+    def end_time_display(self):
+        return datetime.strptime(self.end_time, "%H:%M").strftime("%I:%M %p").lstrip("0")
+
