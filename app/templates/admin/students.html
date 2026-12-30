@@ -2,7 +2,7 @@
 {% block title %}Students · Learn. Improve. Repeat.{% endblock %}
 {% block content %}
 <div class="app-shell">
-  <aside class="sidebar">
+  <aside class="sidebar" id="sidebar">
     <div class="sidebar-top"><a class="symbol-mark" href="{{ url_for('admin.dashboard') }}">✳</a></div>
     <p class="nav-caption">ADMIN WORKSPACE</p>
     <nav class="side-nav">
@@ -13,7 +13,7 @@
     <div class="sidebar-bottom"><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form></div>
   </aside>
   <main class="main-content">
-    <header class="topbar"><div class="breadcrumb"><a href="{{ url_for('admin.dashboard') }}">ADMIN</a> <span>/</span> STUDENTS</div><div class="topbar-right"><div class="avatar">A</div></div></header>
+    <header class="topbar"><button id="openMenu" class="menu-button icon-button" type="button" aria-label="Open navigation" aria-controls="sidebar">☰</button><div class="breadcrumb"><a href="{{ url_for('admin.dashboard') }}">ADMIN</a> <span>/</span> STUDENTS</div><div class="topbar-right"><form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form><div class="avatar">A</div></div></header>
     <section class="page-heading">
       <div><p class="eyebrow">RECORDS</p><h1>Student <span>directory.</span></h1><p class="welcome-description">Manage student profiles, access and individual monthly fees.</p></div>
       <a class="brutal-button button-red compact-button" href="{{ url_for('admin.new_student') }}">＋ ADD STUDENT</a>
@@ -51,5 +51,6 @@
     </section>
     <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>STUDENT RECORDS <b>✳</b></span></footer>
   </main>
+  <div class="mobile-scrim" id="mobileScrim"></div>
 </div>
 {% endblock %}

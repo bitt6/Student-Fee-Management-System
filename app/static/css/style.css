@@ -261,3 +261,119 @@ td{padding:13px 10px;border-bottom:1px solid #e5ddcf;white-space:nowrap}
   .admin-filter-row .brutal-button{width:100%}
   .fee-summary-grid{grid-template-columns:repeat(2,1fr)}
 }
+
+
+
+/* Refined responsive UI: clearer type, calm depth and restrained motion */
+:root{--shadow:4px 4px 0 var(--ink),0 10px 25px rgba(38,30,20,.07);--shadow-small:3px 3px 0 var(--ink),0 6px 16px rgba(38,30,20,.055)}
+body{line-height:1.55}
+.nav-caption{font-size:11px}
+.nav-link{font-size:14px;min-height:45px}
+.eyebrow,.breadcrumb,.date-label{font-size:11px}
+.welcome-description{font-size:15px;line-height:1.7}
+.form-help{font-size:13px;line-height:1.7}
+.stack-form label,.fee-edit-form label{font-size:11px}
+.stack-form input,.search-row input,.fee-edit-form input,.fee-edit-form select{min-height:48px;font-size:15px}
+.admin-filter-row input,.admin-filter-row select{font-size:14px;min-height:44px}
+.brutal-button{min-height:56px;padding:0 22px;font-size:12px;box-shadow:4px 4px 0 var(--ink),0 7px 16px rgba(38,30,20,.07)}
+.compact-button{min-height:42px;padding:0 15px;font-size:10px}
+.public-hero{padding:82px 0 75px}
+.public-hero h1{font-size:clamp(58px,9vw,104px);line-height:.91;letter-spacing:-.075em}
+.public-hero>.welcome-description{max-width:580px;font-size:18px}
+.public-top .mono-note{font-size:11px}
+.login-choices{gap:17px}
+.login-choices .brutal-button{min-width:190px}
+.public-subject{min-height:145px;padding:18px;transition:transform .22s ease,box-shadow .22s ease}
+.public-subject:hover,.stat-card:hover,.student-month-card:hover,.action-card:hover,.record-count:hover{transform:translateY(-3px);box-shadow:5px 6px 0 var(--ink),0 12px 24px rgba(38,30,20,.08)}
+.public-subject strong{font-size:24px}
+.public-subject span,.subject-number,.subject-open,.panel-index{font-size:11px}
+.auth-card{border-radius:3px}
+.auth-card h1{font-size:clamp(52px,7vw,64px)}
+.auth-card .form-help{font-size:13px}
+.stack-form button{min-height:58px}
+.stat-heading{font-size:11px}
+.stat-card p,.action-card small,.student-month-card small{font-size:12px;line-height:1.5}
+.action-card strong{font-size:12px}
+.action-card{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.panel,.stat-card,.action-card,.student-month-card,.record-count,.fee-row-card{border-radius:3px;transition:transform .22s ease,box-shadow .22s ease}
+table{font-size:14px}
+th,.mono-cell,.table-actions a,.table-action-link,.status-pill{font-size:10px}
+td{padding:15px 12px}
+.status-pill{padding:6px 9px}
+.money-total{font-size:42px}
+.student-month-card{min-height:150px;padding:16px}
+.student-month-card h3{font-size:17px}
+.student-profile-card strong{font-size:19px}
+.student-top{margin-bottom:34px}
+.topbar-right{gap:12px}
+.topbar-logout{margin:0}
+.topbar-logout .text-button{min-height:38px;padding:0 12px;border:1.5px solid var(--line);background:var(--white);box-shadow:2px 2px 0 var(--ink);font-size:10px;font-weight:600}
+.topbar-logout .text-button:hover{background:var(--red-soft);transform:translate(-1px,-1px)}
+.form-page-top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}
+.form-page-top .back-link{margin:0}
+.topbar{gap:12px}
+.topbar .breadcrumb{font-size:11px}
+.menu-button{flex:0 0 38px;border-radius:2px;font-size:19px}
+.student-progress{min-height:0;margin:0 0 22px;padding:18px 20px;background:#fffaf1}
+.progress-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.progress-heading h2{margin:0;font:600 22px "Space Grotesk",sans-serif}
+.progress-heading>strong{font:700 22px "Space Grotesk",sans-serif;color:var(--red);white-space:nowrap}
+.progress-heading>strong span{display:block;font:10px "DM Mono",monospace;color:#7a7064;letter-spacing:.06em}
+.progress-track{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;margin:17px 0 10px}
+.progress-node{height:12px;border:1px solid var(--line);background:#eee8df;border-radius:20px;box-shadow:inset 0 1px 2px rgba(0,0,0,.07)}
+.progress-node.is-paid{background:#7e966b;box-shadow:0 0 0 2px rgba(126,150,107,.12),0 0 10px rgba(126,150,107,.22)}
+.progress-node.is-partial{background:#e3b54f;box-shadow:0 0 9px rgba(227,181,79,.2)}
+.progress-node.is-pending{background:#eee8df}
+@keyframes soft-rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.motion-ready [data-reveal]{opacity:0;transform:translateY(14px)}
+.motion-ready [data-reveal].is-visible{animation:soft-rise .55s cubic-bezier(.2,.75,.25,1) both;opacity:1}
+.progress-node{animation:soft-rise .45s ease both}
+.progress-node:nth-child(2){animation-delay:.03s}.progress-node:nth-child(3){animation-delay:.06s}.progress-node:nth-child(4){animation-delay:.09s}
+.progress-node:nth-child(5){animation-delay:.12s}.progress-node:nth-child(6){animation-delay:.15s}.progress-node:nth-child(7){animation-delay:.18s}
+.progress-node:nth-child(8){animation-delay:.21s}.progress-node:nth-child(9){animation-delay:.24s}.progress-node:nth-child(10){animation-delay:.27s}
+.progress-node:nth-child(11){animation-delay:.30s}.progress-node:nth-child(12){animation-delay:.33s}
+@media(max-width:850px){
+ .main-content{padding:0 20px 26px}
+ .topbar{height:66px}
+ .topbar-logout .text-button{min-height:36px;padding:0 10px}
+ .sidebar{z-index:30}
+ .mobile-scrim.is-visible{z-index:25}
+}
+@media(max-width:650px){
+ .public-shell,.auth-shell,.form-page,.student-page{width:calc(100% - 30px)}
+ .public-hero{padding:54px 0 48px}
+ .public-hero h1{font-size:clamp(54px,13.5vw,78px)}
+ .public-hero>.welcome-description{font-size:16px}
+ .public-top .mono-note{max-width:190px;text-align:right;font-size:9px}
+ .login-choices{display:grid;grid-template-columns:1fr}
+ .login-choices .brutal-button{width:100%;min-height:58px}
+ .public-subject-grid{grid-template-columns:1fr}
+ .public-subject{min-height:108px}
+ .public-subject strong{font-size:22px}
+ .eyebrow,.back-link,.mono-note{font-size:10px}
+ .form-help{font-size:12px}
+ .stack-form label{font-size:10px}
+ .stack-form input{font-size:15px}
+ .auth-card,.form-page-card{padding:22px}
+ .auth-card h1{font-size:48px}
+ .topbar{gap:8px}
+ .topbar .breadcrumb{font-size:9px;letter-spacing:.035em}
+ .topbar-right{gap:7px}
+ .topbar-logout .text-button{font-size:9px;padding:0 7px}
+ .avatar{width:30px;height:30px}
+ .menu-button{width:34px;height:34px;flex-basis:34px}
+ .student-progress{padding:15px}
+ .progress-heading h2{font-size:19px}
+ .progress-heading>strong{font-size:20px}
+ .progress-track{gap:4px}
+ .progress-node{height:10px}
+ .student-month-card{min-height:145px;padding:12px}
+ .student-month-card small{font-size:11px}
+ .student-month-grid{gap:9px}
+ .footer{font-size:9px}
+ .form-page-top{margin-bottom:16px}
+}
+@media(prefers-reduced-motion:reduce){
+ .motion-ready [data-reveal],.motion-ready [data-reveal].is-visible,.progress-node{opacity:1;transform:none;animation:none!important}
+ .panel,.stat-card,.action-card,.student-month-card,.record-count,.fee-row-card,.public-subject,.brutal-button{transition:none!important}
+}

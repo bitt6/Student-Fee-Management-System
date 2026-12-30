@@ -2,9 +2,26 @@
 {% block title %}My dashboard · Learn. Improve. Repeat.{% endblock %}
 {% block content %}
 <main class="student-page">
-  <header class="student-top"><a class="symbol-mark" href="{{ url_for('main.home') }}">✳</a><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="brutal-button compact-button" type="submit">SIGN OUT ↗</button></form></header>
+  <header class="student-top"><a class="symbol-mark" href="{{ url_for('main.home') }}">✳</a><form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="brutal-button compact-button" type="submit">SIGN OUT ↗</button></form></header>
   <section class="student-welcome"><p class="eyebrow">YOUR PERSONAL SPACE · {{ year }}</p><h1>HELLO,<br><span>{{ student.full_name }}.</span></h1><p class="welcome-description">LEARN. IMPROVE. REPEAT.</p></section>
   <section class="student-profile-card"><div><span class="eyebrow">STUDENT ID</span><strong>{{ student.student_code }}</strong></div><div><span class="eyebrow">DEFAULT MONTHLY FEE</span><strong>₹{{ "%.2f"|format(student.monthly_fee|float) }}</strong></div></section>
+  {% set progress = namespace(paid=0, partial=0) %}
+  {% for month_index in range(1, 13) %}
+    {% set item = records.get(month_index) %}
+    {% if item and item.display_status == 'paid' %}{% set progress.paid = progress.paid + 1 %}{% endif %}
+    {% if item and item.display_status == 'partial' %}{% set progress.partial = progress.partial + 1 %}{% endif %}
+  {% endfor %}
+  <section class="student-progress panel">
+    <div class="progress-heading"><div><p class="eyebrow">YEARLY TRACKER</p><h2>Payment progress</h2></div><strong>{{ progress.paid }}/12 <span>MONTHS PAID</span></strong></div>
+    <div class="progress-track" role="img" aria-label="{{ progress.paid }} of 12 months paid">
+      {% for month_index in range(1, 13) %}
+        {% set item = records.get(month_index) %}
+        {% set step_status = item.display_status if item else 'not_started' %}
+        <span class="progress-node {{ 'is-paid' if step_status == 'paid' else 'is-partial' if step_status == 'partial' else 'is-pending' }}" title="{{ months[month_index - 1] }}: {{ step_status|replace('_', ' ') }}"></span>
+      {% endfor %}
+    </div>
+    <p class="form-help">{{ progress.partial }} month(s) have partial payments. Each marker represents one month in {{ year }}.</p>
+  </section>
   <section class="section-block"><div class="section-title-row"><div><p class="eyebrow">YOUR RECORDS</p><h2>Payment history</h2></div><span class="section-aside">{{ year }}</span></div>
     <div class="student-month-grid">
       {% for month_index in range(1, 13) %}

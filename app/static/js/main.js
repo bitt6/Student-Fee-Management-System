@@ -30,6 +30,24 @@
     });
   });
 
+  // Reveal cards gently as they enter the viewport. Content stays visible without JS or reduced motion.
+  const revealTargets = document.querySelectorAll(
+    ".welcome-section, .public-hero, .public-subject, .stat-card, .panel, .action-card, .page-heading, .student-month-card, .fee-row-card, .student-profile-card"
+  );
+  if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.body.classList.add("motion-ready");
+    revealTargets.forEach((element) => element.setAttribute("data-reveal", ""));
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          currentObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08, rootMargin: "0px 0px -24px 0px" });
+    revealTargets.forEach((element) => observer.observe(element));
+  }
+
   const todayLabel = document.getElementById("todayLabel");
   if (todayLabel) {
     todayLabel.textContent = new Intl.DateTimeFormat("en-IN", {
