@@ -21,12 +21,13 @@ from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
 from cryptography.exceptions import InvalidTag
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 ROOT = Path(__file__).resolve().parent.parent
 IST = timezone(timedelta(hours=5, minutes=30))  # India has no daylight saving.
-BACKUP_HOUR_IST = 2
-BACKUP_INTERVAL_DAYS = 10
+BACKUP_DEBOUNCE_SECONDS = 3
+BACKUP_RETRY_SECONDS = 60
 KEEP_BACKUPS = 30
 RETRY_DELAYS = (30, 120, 300)  # seconds between the four attempts
 MAGIC = b"SFMSBK1\n"
@@ -212,6 +213,172 @@ def rclone(*args: str) -> str:
     return result.stdout
 
 
+
+def backup_enabled() -> bool:
+    return os.getenv("BACKUP_ENABLED", "").lower() in {"1", "true", "yes"}
+
+
+def request_backup() -> bool:
+    """Persist a backup request after a successful application database commit."""
+    if not backup_enabled():
+        return False
+    marker = state_dir() / "pending"
+    marker.touch(exist_ok=True)
+    os.utime(marker, None)
+    return True
+
+
+def _asset_keys(database: Path) -> list:
+    connection = sqlite3.connect(f"{database.resolve().as_uri()}?mode=ro", uri=True, timeout=30)
+    try:
+        tables = {row[0] for row in connection.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )}
+        if "learning_resources" not in tables:
+            return []
+        return [
+            row[0] for row in connection.execute(
+                "SELECT object_key FROM learning_resources ORDER BY object_key"
+            ) if row[0]
+        ]
+    finally:
+        connection.close()
+
+
+def _asset_remote_name(object_key: str) -> str:
+    parts = Path(object_key).parts
+    if (
+        not object_key.startswith("learning/")
+        or not parts
+        or any(part in {"", ".", ".."} for part in parts)
+        or "\\" in object_key
+    ):
+        raise BackupError("Invalid learning-resource object key.")
+    return f"assets/{object_key}.enc"
+
+
+def _asset_backups_on_drive() -> set:
+    rclone("mkdir", remote_path("assets"))
+    return set(
+        line.strip() for line in
+        rclone("lsf", "--recursive", "--files-only", remote_path("assets")).splitlines()
+        if line.strip()
+    )
+
+
+def _encrypt_asset_file(source: Path, destination: Path, key: bytes) -> None:
+    """Encrypt a potentially large R2 object without loading it into memory."""
+    nonce = os.urandom(12)
+    encryptor = Cipher(algorithms.AES(key), modes.GCM(nonce)).encryptor()
+    with source.open("rb") as reader, destination.open("wb") as writer:
+        writer.write(ASSET_MAGIC + nonce)
+        while True:
+            chunk = reader.read(1024 * 1024)
+            if not chunk:
+                break
+            writer.write(encryptor.update(chunk))
+        writer.write(encryptor.finalize())
+        writer.write(encryptor.tag)
+
+
+def _decrypt_asset_file(source: Path, destination: Path, key: bytes) -> None:
+    """Authenticate and decrypt a large learning object to a temporary file."""
+    try:
+        with source.open("rb") as reader:
+            if reader.read(len(ASSET_MAGIC)) != ASSET_MAGIC:
+                raise BackupError("Not an encrypted learning-resource backup.")
+            nonce = reader.read(12)
+            reader.seek(0, os.SEEK_END)
+            total = reader.tell()
+            header_size = len(ASSET_MAGIC) + 12
+            cipher_size = total - header_size - 16
+            if len(nonce) != 12 or cipher_size < 0:
+                raise BackupError("Encrypted learning-resource backup is truncated.")
+            reader.seek(total - 16)
+            tag = reader.read(16)
+            decryptor = Cipher(
+                algorithms.AES(key), modes.GCM(nonce, tag)
+            ).decryptor()
+            reader.seek(header_size)
+            remaining = cipher_size
+            with destination.open("wb") as writer:
+                while remaining:
+                    chunk = reader.read(min(1024 * 1024, remaining))
+                    if not chunk:
+                        raise BackupError("Encrypted learning-resource backup is truncated.")
+                    writer.write(decryptor.update(chunk))
+                    remaining -= len(chunk)
+                writer.write(decryptor.finalize())
+    except InvalidTag:
+        destination.unlink(missing_ok=True)
+        raise BackupError("Cannot decrypt learning resource: wrong key or damaged file.") from None
+
+
+def _r2_storage():
+    try:
+        from app.storage import get_r2_bucket, get_r2_client
+        return get_r2_client(), get_r2_bucket()
+    except Exception as error:
+        raise ConfigError(f"Cloudflare R2 is not configured: {error}") from None
+
+
+def preserve_asset(object_key: str, key: bytes = None, existing: set = None) -> None:
+    """Keep an encrypted Drive copy of an R2 object before it can be deleted."""
+    key = key or encryption_key()
+    remote_name = _asset_remote_name(object_key)
+    existing = _asset_backups_on_drive() if existing is None else existing
+    if remote_name.removeprefix("assets/") in existing or remote_name in existing:
+        return
+    client, bucket = _r2_storage()
+    with tempfile.TemporaryDirectory() as scratch:
+        scratch = Path(scratch)
+        plain = scratch / "source"
+        sealed = scratch / "resource.enc"
+        try:
+            client.download_file(bucket, object_key, str(plain))
+        except Exception as error:
+            raise BackupError(f"Could not read learning resource from R2: {error}") from None
+        _encrypt_asset_file(plain, sealed, key)
+        rclone("copyto", str(sealed), remote_path(remote_name))
+        log.info("Archived learning resource %s to Google Drive.", object_key)
+
+
+def sync_assets(database: Path, key: bytes) -> None:
+    """Mirror every active learning resource to Drive before declaring a DB backup complete."""
+    object_keys = _asset_keys(database)
+    if not object_keys:
+        return
+    existing = _asset_backups_on_drive()
+    for object_key in object_keys:
+        preserve_asset(object_key, key=key, existing=existing)
+        existing.add(_asset_remote_name(object_key).removeprefix("assets/"))
+
+
+def restore_assets(database: Path, key: bytes) -> None:
+    """Restore all R2 learning objects referenced by a database snapshot."""
+    object_keys = _asset_keys(database)
+    if not object_keys:
+        return
+    client, bucket = _r2_storage()
+    with tempfile.TemporaryDirectory() as scratch:
+        scratch = Path(scratch)
+        for object_key in object_keys:
+            remote_name = _asset_remote_name(object_key)
+            sealed = scratch / "resource.enc"
+            plain = scratch / "resource"
+            rclone("copyto", remote_path(remote_name), str(sealed))
+            _decrypt_asset_file(sealed, plain, key)
+            try:
+                client.upload_file(str(plain), bucket, object_key)
+            except Exception as error:
+                raise BackupError(
+                    f"Could not restore learning resource {object_key} to R2: {error}"
+                ) from None
+            sealed.unlink(missing_ok=True)
+            plain.unlink(missing_ok=True)
+            log.info("Restored learning resource %s to R2.", object_key)
+
+
 def list_backups() -> list:
     """Backup file names on the remote, newest first."""
     names = rclone("lsf", "--files-only", remote_path()).splitlines()
@@ -252,6 +419,7 @@ def backup_once(key: bytes):
         snapshot = scratch / "snapshot.db"
         copy_database(source, snapshot)
         check_integrity(snapshot)
+        sync_assets(snapshot, key)
         if not has_data(snapshot):
             # Never let a fresh or wiped database push real backups out of rotation.
             return None
@@ -304,6 +472,7 @@ def run_backup(sleep=time.sleep):
 def restore(name: str = "latest", target: Path = None, replace: bool = False) -> Path:
     """Restore a backup into the database. The previous database is kept as a copy."""
     setup_logging()
+    restore_to_app_database = target is None
     target = Path(target) if target else database_path()
     with exclusive_lock():
         key = encryption_key()
@@ -323,6 +492,9 @@ def restore(name: str = "latest", target: Path = None, replace: bool = False) ->
             restored = Path(scratch) / "restored.db"
             restored.write_bytes(decrypt(sealed.read_bytes(), key))
             check_integrity(restored)
+            if restore_to_app_database:
+                # Re-create R2 objects before switching the live database to reference them.
+                restore_assets(restored, key)
             target.parent.mkdir(parents=True, exist_ok=True)
             if occupied:
                 safety = state_dir() / f"pre-restore-{datetime.now(timezone.utc):%Y%m%dT%H%M%SZ}.db"
@@ -335,43 +507,36 @@ def restore(name: str = "latest", target: Path = None, replace: bool = False) ->
         return target
 
 
-def latest_slot(now: datetime) -> datetime:
-    """The most recent 2:00 AM IST at or before `now`."""
-    local = now.astimezone(IST)
-    slot = local.replace(hour=BACKUP_HOUR_IST, minute=0, second=0, microsecond=0)
-    return slot if slot <= local else slot - timedelta(days=1)
-
-
-def is_due(now: datetime) -> bool:
-    """Run at the 2:00 AM IST slot once 10 days have elapsed since last success."""
-    last = read_status().get("last_success")
-    if not last:
-        return True  # first backup: catch up at the next scheduler check
-    try:
-        last_success = datetime.fromisoformat(last)
-    except (TypeError, ValueError):
-        return True  # recover safely from a malformed status file
-    if last_success.tzinfo is None:
-        last_success = last_success.replace(tzinfo=timezone.utc)
-    return latest_slot(now) >= latest_slot(last_success) + timedelta(days=BACKUP_INTERVAL_DAYS)
-
-
 def schedule() -> None:
-    """Run every 10 days at 2:00 AM IST, catching up after sleep or restarts."""
+    """Process durable backup requests created after successful database commits."""
     setup_logging()
     parent = os.getppid()
     retry_after = 0.0
-    log.info("Scheduler started: every %d days at %02d:00 IST.", BACKUP_INTERVAL_DAYS, BACKUP_HOUR_IST)
-    mount = os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
-    if os.getenv("RAILWAY_ENVIRONMENT") and not (mount and database_path().is_relative_to(mount)):
-        log.warning("The database is NOT on a volume and will be lost on redeploy.")
-    while os.getppid() == parent:  # stop when gunicorn goes away
+    log.info(
+        "Event-driven backup worker started (debounce %d seconds).",
+        BACKUP_DEBOUNCE_SECONDS,
+    )
+    while os.getppid() == parent:
         try:
-            if time.monotonic() >= retry_after and is_due(datetime.now(timezone.utc)):
-                retry_after = time.monotonic() + 3600  # after a skip or failure
-                run_backup()
-        except AlreadyRunning:
-            retry_after = time.monotonic() + 300
-        except Exception as error:  # the scheduler must survive any failure
-            log.error("Will retry in one hour: %s", redact(str(error)))
-        time.sleep(30)
+            marker = state_dir() / "pending"
+            if marker.exists() and time.monotonic() >= retry_after:
+                age = time.time() - marker.stat().st_mtime
+                if age >= BACKUP_DEBOUNCE_SECONDS:
+                    # Remove only the request being handled. A concurrent commit can
+                    # create a fresh marker while this backup is running.
+                    marker.unlink(missing_ok=True)
+                    try:
+                        run_backup()
+                        retry_after = 0.0
+                    except AlreadyRunning:
+                        request_backup()
+                        retry_after = time.monotonic() + 15
+                    except Exception as error:
+                        log.error("Event backup failed; it will be retried: %s", redact(str(error)))
+                        request_backup()
+                        retry_after = time.monotonic() + BACKUP_RETRY_SECONDS
+            time.sleep(2)
+        except Exception as error:
+            log.error("Backup worker loop error; will retry: %s", redact(str(error)))
+            retry_after = time.monotonic() + BACKUP_RETRY_SECONDS
+            time.sleep(2)
