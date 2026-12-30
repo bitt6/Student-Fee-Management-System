@@ -9,7 +9,7 @@
   <section class="library-heading">
     <p class="eyebrow">WEEKLY TEACHING PLAN · ADMIN CONTROL</p>
     <h1>Class <span>Routine.</span></h1>
-    <p class="welcome-description">Select the days you will teach, then choose one, two or all three subjects and set a separate time for each lesson. Leave a day unselected when there is no class.</p>
+    <p class="welcome-description">Choose the days you teach, select one or more subjects, then set a start and end time. Pick AM or PM explicitly.</p>
   </section>
   <form method="post" action="{{ url_for('admin.routine') }}" id="routineForm">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -23,17 +23,38 @@
           {% endfor %}
         </div>
         {% for key,label in subjects.items() %}
+          {% set slot_key = day.index ~ '-' ~ key %}
+          {% set saved = time_values.get(slot_key, {}) %}
+          {% set start = saved.get('start', {'hour':'04','minute':'00','period':'PM'}) %}
+          {% set end = saved.get('end', {'hour':'05','minute':'00','period':'PM'}) %}
           {% set selected_slot = schedule[day.index]|selectattr('subject','equalto',key)|first %}
-          <div class="routine-time-fields" data-fields="{{ day.index }}-{{ key }}" {% if not selected_slot %}style="display:none"{% else %}style="display:grid"{% endif %}>
-            <label>START TIME<input type="time" name="start_{{ day.index }}_{{ key }}" value="{{ selected_slot.start_time if selected_slot else '16:00' }}" {% if selected_slot %}required{% endif %}></label>
-            <label>END TIME<input type="time" name="end_{{ day.index }}_{{ key }}" value="{{ selected_slot.end_time if selected_slot else '17:00' }}" {% if selected_slot %}required{% endif %}></label>
+          <div class="routine-time-fields" data-fields="{{ slot_key }}" style="{{ 'display:grid' if selected_slot else 'display:none' }}">
+            <div class="routine-time-title">{{ label }} TIME</div>
+            <div class="routine-time-row">
+              <label>START
+                <span class="routine-time-selects">
+                  <select name="start_hour_{{ day.index }}_{{ key }}" aria-label="{{ day.name }} {{ label }} start hour">{% for hour in range(1,13) %}<option value="{{ '%02d'|format(hour) }}" {{ 'selected' if start.hour == ('%02d'|format(hour)) else '' }}>{{ '%02d'|format(hour) }}</option>{% endfor %}</select>
+                  <span>:</span>
+                  <select name="start_minute_{{ day.index }}_{{ key }}" aria-label="{{ day.name }} {{ label }} start minute">{% for minute in range(0,60,5) %}<option value="{{ '%02d'|format(minute) }}" {{ 'selected' if start.minute == ('%02d'|format(minute)) else '' }}>{{ '%02d'|format(minute) }}</option>{% endfor %}</select>
+                  <select name="start_period_{{ day.index }}_{{ key }}" aria-label="{{ day.name }} {{ label }} start AM or PM"><option value="AM" {{ 'selected' if start.period == 'AM' else '' }}>AM</option><option value="PM" {{ 'selected' if start.period == 'PM' else '' }}>PM</option></select>
+                </span>
+              </label>
+              <label>END
+                <span class="routine-time-selects">
+                  <select name="end_hour_{{ day.index }}_{{ key }}" aria-label="{{ day.name }} {{ label }} end hour">{% for hour in range(1,13) %}<option value="{{ '%02d'|format(hour) }}" {{ 'selected' if end.hour == ('%02d'|format(hour)) else '' }}>{{ '%02d'|format(hour) }}</option>{% endfor %}</select>
+                  <span>:</span>
+                  <select name="end_minute_{{ day.index }}_{{ key }}" aria-label="{{ day.name }} {{ label }} end minute">{% for minute in range(0,60,5) %}<option value="{{ '%02d'|format(minute) }}" {{ 'selected' if end.minute == ('%02d'|format(minute)) else '' }}>{{ '%02d'|format(minute) }}</option>{% endfor %}</select>
+                  <select name="end_period_{{ day.index }}_{{ key }}" aria-label="{{ day.name }} {{ label }} end AM or PM"><option value="AM" {{ 'selected' if end.period == 'AM' else '' }}>AM</option><option value="PM" {{ 'selected' if end.period == 'PM' else '' }}>PM</option></select>
+                </span>
+              </label>
+            </div>
           </div>
         {% endfor %}
       </article>
       {% endfor %}
     </div>
     <div class="routine-save-row">
-      <p>Only the selected days and subjects will be shown to students. Saving replaces the previous weekly routine.</p>
+      <p>Only selected days and subjects are published. A day without a selected subject will show as “No class”.</p>
       <button class="brutal-button button-red" type="submit">SAVE WEEKLY ROUTINE <span>↗</span></button>
     </div>
   </form>
@@ -47,7 +68,8 @@
   if (!form) return;
   form.querySelectorAll("[data-subject]").forEach((checkbox) => {
     const wrapper = form.querySelector('[data-fields="' + checkbox.dataset.day + '-' + checkbox.dataset.subject + '"]');
-    const inputs = wrapper ? wrapper.querySelectorAll("input") : [];
+    if (!wrapper) return;
+    const inputs = wrapper.querySelectorAll("select");
     const update = () => {
       const active = checkbox.checked;
       wrapper.style.display = active ? "grid" : "none";
