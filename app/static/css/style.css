@@ -528,3 +528,56 @@ td{padding:15px 12px}
  .student-cta-actions{width:100%;display:grid}
  .student-cta-actions .brutal-button{width:100%}
 }
+
+
+/* Visible hierarchy and mobile-friendly routine controls */
+.public-section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:17px}
+.public-section-heading h2{margin:0;font:600 28px "Space Grotesk",sans-serif;letter-spacing:-.05em}
+.public-routine-link{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:0 13px;border:2px solid var(--line);background:var(--red);color:#fff;box-shadow:var(--shadow-small);font:10px "DM Mono",monospace;white-space:nowrap}
+.public-subject{transition:transform .16s ease,box-shadow .16s ease}
+.public-subject:hover{transform:translateY(-3px);box-shadow:5px 5px 0 var(--ink)}
+.public-subject small{position:relative;margin-top:9px;font:8px "DM Mono",monospace;letter-spacing:.06em}
+.public-help-note{margin:16px 0 0;color:#82786c;font-size:11px;line-height:1.55}
+.routine-time-fields{display:grid;gap:10px}
+.routine-time-title{font:9px "DM Mono",monospace;letter-spacing:.08em;color:var(--red)}
+.routine-time-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.routine-time-row>label{display:grid;gap:6px;font:8px "DM Mono",monospace;color:#746b60}
+.routine-time-selects{display:flex;align-items:center;gap:4px;min-width:0}
+.routine-time-selects select{min-width:0;height:38px;padding:5px 6px;border:1.5px solid #b9ad9b;background:#fffdf8;color:var(--ink);font:12px "DM Sans",sans-serif}
+.routine-time-selects select:first-child{flex:1}
+.routine-time-selects select:nth-of-type(2){flex:1}
+.routine-time-selects select:last-child{flex:0 0 62px;background:#f1d9d1;border-color:var(--line);font-weight:700}
+.routine-time-fields[style*="display:grid"]{display:grid!important}
+.topic-create-panel{margin:16px 0 20px;padding:20px}
+.topic-create-panel .library-form-grid{margin-top:15px}
+.topic-admin-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.topic-admin-chip{display:grid;gap:3px;min-width:120px;padding:10px 12px;border:1px solid var(--line);background:#f1eade}
+.topic-admin-chip span,.topic-admin-chip small{font:8px "DM Mono",monospace;color:#82786c}
+.topic-admin-chip strong{font:600 12px "Space Grotesk",sans-serif}
+.topic-student-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.topic-student-card{display:flex;flex-direction:column;min-width:0;min-height:190px;padding:17px;border:2px solid var(--line);border-radius:5px;background:var(--white);box-shadow:var(--shadow-small);transition:transform .18s ease,box-shadow .18s ease}
+.topic-student-card:nth-child(3n+2){background:#f3e7d9}
+.topic-student-card:hover{transform:translateY(-3px);box-shadow:5px 5px 0 var(--ink)}
+.topic-student-top{display:flex;justify-content:space-between;gap:10px;font:9px "DM Mono",monospace;color:#81776b}
+.topic-student-top b{color:var(--red);font-size:16px}
+.topic-student-card h2{margin:22px 0 5px;font:600 24px "Space Grotesk",sans-serif;letter-spacing:-.04em;overflow-wrap:anywhere}
+.topic-student-card p{margin:0;color:#82786c;font-size:11px;line-height:1.5}
+.topic-count-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:14px}
+.topic-count-row span{padding:5px 6px;border:1px solid #d1c6b6;background:#fffaf2;font:8px "DM Mono",monospace;color:#71685d}
+.topic-open-label{display:flex;justify-content:space-between;align-items:center;margin-top:15px;padding-top:10px;border-top:1px solid #d9cfbf;font:9px "DM Mono",monospace;letter-spacing:.06em}
+.topic-open-label span{font-size:16px;color:var(--red)}
+.topic-empty-state{min-height:190px}
+.topic-resource-grid{margin-top:18px}
+@media(max-width:760px){
+ .topic-student-grid{grid-template-columns:1fr}
+ .topic-student-card{min-height:165px}
+ .topic-create-panel{padding:15px}
+}
+@media(max-width:560px){
+ .public-section-heading{align-items:flex-start;flex-direction:column}
+ .public-section-heading h2{font-size:23px}
+ .public-routine-link{width:100%;justify-content:center}
+ .routine-time-row{grid-template-columns:1fr}
+ .routine-time-selects select{height:42px;font-size:13px}
+ .routine-time-selects select:last-child{flex-basis:68px}
+}
