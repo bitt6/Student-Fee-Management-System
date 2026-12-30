@@ -15,6 +15,8 @@ MONTHS = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
 ]
+FEE_STATUSES = {"paid", "unpaid", "not_started"}
+DEFAULT_MONTHLY_FEE = Decimal("600.00")
 
 
 def admin_required(view):
@@ -41,42 +43,123 @@ def money_value(raw, default=None):
 @admin_required
 def dashboard():
     today = date.today()
-    filters = {"academic_year": today.year, "month_number": today.month}
-    paid_query = FeeRecord.query.filter_by(**filters, status="paid")
-    unpaid_count = FeeRecord.query.filter_by(**filters, status="unpaid", paid_amount=0).count()
-    partial_count = FeeRecord.query.filter(
-        FeeRecord.academic_year == today.year,
-        FeeRecord.month_number == today.month,
-        FeeRecord.paid_amount > 0,
-        FeeRecord.paid_amount < FeeRecord.amount,
-    ).count()
-    collected = db.session.query(
-        func.coalesce(func.sum(FeeRecord.paid_amount), 0)
-    ).filter_by(**filters).scalar()
+    summary = month_summary(today.year, today.month)
     return render_template(
         "admin/dashboard.html",
         total_students=Student.query.count(),
         active_students=Student.query.filter_by(is_active=True).count(),
-        paid_count=paid_query.count(),
-        unpaid_count=unpaid_count,
-        partial_count=partial_count,
-        collected=collected,
+        inactive_students=Student.query.filter_by(is_active=False).count(),
         month_name=MONTHS[today.month - 1],
+        summary=summary,
     )
-
 
 @admin_bp.get("/students")
 @admin_required
 def students():
     search = request.args.get("q", "").strip()
+    status_filter = request.args.get("status", "all").strip().lower()
     query = Student.query
+    if status_filter == "active":
+        query = query.filter_by(is_active=True)
+    elif status_filter == "inactive":
+        query = query.filter_by(is_active=False)
+    else:
+        status_filter = "all"
     if search:
         query = query.filter(or_(
             Student.full_name.ilike(f"%{search}%"),
             Student.student_code.ilike(f"%{search}%"),
         ))
     records = query.order_by(Student.is_active.desc(), Student.full_name.asc()).all()
-    return render_template("admin/students.html", students=records, search=search)
+    return render_template(
+        "admin/students.html",
+        students=records,
+        search=search,
+        status_filter=status_filter,
+        active_count=Student.query.filter_by(is_active=True).count(),
+        inactive_count=Student.query.filter_by(is_active=False).count(),
+        total_count=Student.query.count(),
+    )
+
+
+def month_summary(year, month):
+    """Summarise active students' current obligation and real money received."""
+    active_students = Student.query.filter_by(is_active=True).all()
+    records = FeeRecord.query.filter_by(academic_year=year, month_number=month).all()
+    record_map = {record.student_id: record for record in records}
+    summary = {
+        "expected": Decimal("0.00"), "collected": Decimal("0.00"),
+        "pending": Decimal("0.00"), "paid_count": 0, "unpaid_count": 0,
+        "partial_count": 0, "not_started_count": 0,
+    }
+    for student in active_students:
+        record = record_map.get(student.id)
+        due = Decimal(record.amount if record else (student.monthly_fee or 0))
+        paid = Decimal(record.paid_amount or 0) if record else Decimal("0.00")
+        summary["expected"] += due
+        summary["collected"] += paid
+        summary["pending"] += max(due - paid, Decimal("0.00"))
+        if due > 0 and paid >= due:
+            summary["paid_count"] += 1
+        elif paid > 0:
+            summary["partial_count"] += 1
+        elif record and record.status == "unpaid":
+            summary["unpaid_count"] += 1
+        else:
+            summary["not_started_count"] += 1
+    return summary
+
+
+@admin_bp.get("/fees")
+@admin_required
+def fee_report():
+    today = date.today()
+    year = request.args.get("year", type=int) or today.year
+    month = request.args.get("month", type=int) or today.month
+    if year < 2000 or year > 2200:
+        year = today.year
+    if month < 1 or month > 12:
+        month = today.month
+    search = request.args.get("q", "").strip()
+    status_filter = request.args.get("status", "all").strip().lower()
+    if status_filter not in FEE_STATUSES | {"all", "partial"}:
+        status_filter = "all"
+    query = Student.query
+    if search:
+        query = query.filter(or_(
+            Student.full_name.ilike(f"%{search}%"),
+            Student.student_code.ilike(f"%{search}%"),
+        ))
+    students = query.order_by(Student.is_active.desc(), Student.full_name.asc()).all()
+    records = FeeRecord.query.filter_by(academic_year=year, month_number=month).all()
+    record_map = {record.student_id: record for record in records}
+    rows = []
+    for student in students:
+        record = record_map.get(student.id)
+        due = Decimal(record.amount if record else (student.monthly_fee or 0))
+        paid = Decimal(record.paid_amount or 0) if record else Decimal("0.00")
+        if due > 0 and paid >= due:
+            status = "paid"
+        elif paid > 0:
+            status = "partial"
+        elif record and record.status == "unpaid":
+            status = "unpaid"
+        else:
+            status = "not_started"
+        if status_filter != "all" and status != status_filter:
+            continue
+        rows.append({
+            "student": student, "record": record, "amount": due,
+            "paid": paid, "balance": max(due - paid, Decimal("0.00")),
+            "status": status,
+        })
+    return render_template(
+        "admin/fees_overview.html",
+        rows=rows, year=year, month=month, month_name=MONTHS[month - 1],
+        status_filter=status_filter, search=search,
+        years=range(max(2000, today.year - 5), min(2200, today.year + 2) + 1),
+        summary=month_summary(year, month),
+    )
 
 
 @admin_bp.route("/students/new", methods=["GET", "POST"])
@@ -111,7 +194,7 @@ def new_student():
             db.session.commit()
             flash(f"{name} was added. Share the Student ID and Access Code privately.", "success")
             return redirect(url_for("admin.student_fees", student_id=student.id))
-    return render_template("admin/student_form.html", student=None)
+    return render_template("admin/student_form.html", student=None, default_monthly_fee=DEFAULT_MONTHLY_FEE)
 
 
 @admin_bp.route("/students/<int:student_id>/edit", methods=["GET", "POST"])
@@ -155,7 +238,7 @@ def edit_student(student_id):
             db.session.commit()
             flash("Student details updated. The new monthly fee applies to future months only.", "success")
             return redirect(url_for("admin.students"))
-    return render_template("admin/student_form.html", student=student)
+    return render_template("admin/student_form.html", student=student, default_monthly_fee=DEFAULT_MONTHLY_FEE)
 
 
 @admin_bp.post("/students/<int:student_id>/deactivate")
