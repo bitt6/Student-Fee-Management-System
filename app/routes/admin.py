@@ -1,5 +1,5 @@
 """Admin-only student and fee management views."""
-from datetime import date
+from datetime import date, datetime
 import uuid
 from decimal import Decimal, InvalidOperation
 from functools import wraps
@@ -10,7 +10,7 @@ from sqlalchemy import func, or_
 from werkzeug.utils import secure_filename
 
 from ..extensions import db
-from ..models import FeeRecord, LearningResource, Student
+from ..models import FeeRecord, LearningResource, RoutineSlot, Student
 from ..storage import StorageNotConfigured, get_r2_bucket, get_r2_client, r2_is_configured
 
 admin_bp = Blueprint("admin", __name__)
@@ -20,6 +20,20 @@ MONTHS = [
 ]
 FEE_STATUSES = {"paid", "unpaid", "not_started"}
 DEFAULT_MONTHLY_FEE = Decimal("600.00")
+ROUTINE_WEEKDAYS = [
+    {"index": 0, "name": "Monday", "short": "MON"},
+    {"index": 1, "name": "Tuesday", "short": "TUE"},
+    {"index": 2, "name": "Wednesday", "short": "WED"},
+    {"index": 3, "name": "Thursday", "short": "THU"},
+    {"index": 4, "name": "Friday", "short": "FRI"},
+    {"index": 5, "name": "Saturday", "short": "SAT"},
+    {"index": 6, "name": "Sunday", "short": "SUN"},
+]
+ROUTINE_SUBJECTS = {
+    "math": "Math",
+    "physical_science": "Physical Science",
+    "life_science": "Life Science",
+}
 
 
 def admin_required(view):
@@ -55,6 +69,59 @@ def dashboard():
         month_name=MONTHS[today.month - 1],
         summary=summary,
     )
+
+
+@admin_bp.route("/routine", methods=["GET", "POST"])
+@admin_required
+def routine():
+    if request.method == "POST":
+        new_slots = []
+        error_message = None
+        for day in ROUTINE_WEEKDAYS:
+            weekday = day["index"]
+            selected = list(dict.fromkeys(request.form.getlist(f"subjects_{weekday}")))
+            if any(subject not in ROUTINE_SUBJECTS for subject in selected):
+                error_message = "Choose only the three listed subjects."
+                break
+            for subject in selected:
+                start_time = request.form.get(f"start_{weekday}_{subject}", "").strip()
+                end_time = request.form.get(f"end_{weekday}_{subject}", "").strip()
+                try:
+                    start_value = datetime.strptime(start_time, "%H:%M")
+                    end_value = datetime.strptime(end_time, "%H:%M")
+                except ValueError:
+                    error_message = f"Choose a valid start and end time for {day['name']} · {ROUTINE_SUBJECTS[subject]}."
+                    break
+                if end_value <= start_value:
+                    error_message = f"End time must be later than start time for {day['name']} · {ROUTINE_SUBJECTS[subject]}."
+                    break
+                new_slots.append(RoutineSlot(
+                    weekday=weekday, subject=subject,
+                    start_time=start_time, end_time=end_time,
+                ))
+            if error_message:
+                break
+
+        if error_message:
+            flash(error_message, "error")
+        else:
+            RoutineSlot.query.delete()
+            db.session.add_all(new_slots)
+            db.session.commit()
+            flash("Weekly class routine saved. Students can now view the updated timetable.", "success")
+            return redirect(url_for("admin.routine"))
+
+    existing = RoutineSlot.query.order_by(
+        RoutineSlot.weekday.asc(), RoutineSlot.start_time.asc()
+    ).all()
+    schedule = {day["index"]: [] for day in ROUTINE_WEEKDAYS}
+    for slot in existing:
+        schedule[slot.weekday].append(slot)
+    return render_template(
+        "admin/routine.html", weekdays=ROUTINE_WEEKDAYS,
+        subjects=ROUTINE_SUBJECTS, schedule=schedule,
+    )
+
 
 @admin_bp.get("/students")
 @admin_required
