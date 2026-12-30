@@ -3,7 +3,7 @@ from datetime import date
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from ..models import FeeRecord, LearningResource, RoutineSlot
+from ..models import FeeRecord, LearningResource, LearningTopic, RoutineSlot
 from ..storage import StorageNotConfigured, get_r2_bucket, get_r2_client
 
 student_bp = Blueprint("student", __name__)
@@ -98,28 +98,77 @@ def learning_library():
         abort(403)
     subject_filter = request.args.get("subject", "all").strip()
     type_filter = request.args.get("type", "all").strip()
-    query = LearningResource.query.filter_by(is_published=True)
-    if subject_filter in LIBRARY_SUBJECTS:
-        query = query.filter_by(subject=subject_filter)
-    else:
+    if subject_filter not in LIBRARY_SUBJECTS:
         subject_filter = "all"
-    if type_filter in LIBRARY_TYPES:
-        query = query.filter_by(resource_type=type_filter)
-    else:
+    if type_filter not in LIBRARY_TYPES and type_filter != "all":
         type_filter = "all"
-    resources = query.order_by(LearningResource.created_at.desc()).all()
-    counts = {}
-    for key in LIBRARY_TYPES:
-        count_query = LearningResource.query.filter_by(
-            is_published=True, resource_type=key
-        )
-        if subject_filter in LIBRARY_SUBJECTS:
-            count_query = count_query.filter_by(subject=subject_filter)
-        counts[key] = count_query.count()
+
+    topic_query = LearningTopic.query.filter_by(is_published=True)
+    if subject_filter in LIBRARY_SUBJECTS:
+        topic_query = topic_query.filter_by(subject=subject_filter)
+    topics = topic_query.order_by(
+        LearningTopic.subject.asc(), LearningTopic.sort_order.asc(),
+        LearningTopic.title.asc(),
+    ).all()
+
+    topic_counts = {}
+    counts = {key: 0 for key in LIBRARY_TYPES}
+    for topic in topics:
+        topic_counts[topic.id] = {}
+        for key in LIBRARY_TYPES:
+            count = LearningResource.query.filter_by(
+                topic_id=topic.id, is_published=True, resource_type=key
+            ).count()
+            topic_counts[topic.id][key] = count
+            counts[key] += count
+
+    # Keep older resources uploaded before topics were introduced accessible.
+    legacy_query = LearningResource.query.filter_by(is_published=True, topic_id=None)
+    if subject_filter in LIBRARY_SUBJECTS:
+        legacy_query = legacy_query.filter_by(subject=subject_filter)
+    if type_filter in LIBRARY_TYPES:
+        legacy_query = legacy_query.filter_by(resource_type=type_filter)
+    legacy_resources = legacy_query.order_by(LearningResource.created_at.desc()).all()
+
     return render_template(
         "student/library.html",
-        resources=resources,
+        topics=topics,
+        topic_counts=topic_counts,
+        legacy_resources=legacy_resources,
         subject_filter=subject_filter,
+        type_filter=type_filter,
+        subjects=LIBRARY_SUBJECTS,
+        resource_types=LIBRARY_TYPES,
+        counts=counts,
+        has_any_topics=LearningTopic.query.filter_by(is_published=True).count() > 0,
+    )
+
+
+@student_bp.get("/library/topic/<int:topic_id>")
+@login_required
+def learning_topic_detail(topic_id):
+    if getattr(current_user, "account_type", None) != "student":
+        abort(403)
+    topic = LearningTopic.query.filter_by(id=topic_id, is_published=True).first_or_404()
+    type_filter = request.args.get("type", "all").strip()
+    if type_filter not in LIBRARY_TYPES and type_filter != "all":
+        type_filter = "all"
+
+    counts = {
+        key: LearningResource.query.filter_by(
+            topic_id=topic.id, is_published=True, resource_type=key
+        ).count()
+        for key in LIBRARY_TYPES
+    }
+    query = LearningResource.query.filter_by(topic_id=topic.id, is_published=True)
+    if type_filter in LIBRARY_TYPES:
+        query = query.filter_by(resource_type=type_filter)
+    resources = query.order_by(LearningResource.created_at.asc()).all()
+
+    return render_template(
+        "student/topic_detail.html",
+        topic=topic,
+        resources=resources,
         type_filter=type_filter,
         subjects=LIBRARY_SUBJECTS,
         resource_types=LIBRARY_TYPES,
