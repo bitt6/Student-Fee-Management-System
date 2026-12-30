@@ -17,6 +17,7 @@ def _database_url() -> str:
 
 class Config:
     SECRET_KEY = os.getenv("SECRET_KEY", "local-development-only-change-me")
+    WHATSAPP_NUMBER = "".join(ch for ch in os.getenv("WHATSAPP_NUMBER", "") if ch.isdigit())
     SQLALCHEMY_DATABASE_URI = _database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True}
