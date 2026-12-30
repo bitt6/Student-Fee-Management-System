@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.extensions import db
-from app.models import AdminUser, FeeRecord, Student
+from app.models import AdminUser, FeeRecord, LearningResource, Student
 
 
 def make_admin(app):
