@@ -11,7 +11,7 @@ from sqlalchemy import func, or_
 from werkzeug.utils import secure_filename
 
 from ..extensions import db
-from ..models import FeeRecord, LearningResource, LearningTopic, RoutineSlot, Student
+from ..models import FeeRecord, LearningResource, LearningTopic, Notice, RoutineSlot, Student
 from ..storage import StorageNotConfigured, get_r2_bucket, get_r2_client, r2_is_configured
 
 admin_bp = Blueprint("admin", __name__)
@@ -717,3 +717,46 @@ def delete_library_resource(resource_id):
     return redirect(url_for("admin.library"))
 
 
+
+# Notice Board ---------------------------------------------------------------
+@admin_bp.route("/notices", methods=["GET", "POST"])
+@admin_required
+def notices():
+    if request.method == "POST":
+        title = request.form.get("title", "").strip()
+        body = request.form.get("body", "").strip()
+        if not title or len(title) > 160:
+            flash("Notice title must contain 1–160 characters.", "error")
+        elif not body or len(body) > 5000:
+            flash("Notice text must contain 1–5,000 characters.", "error")
+        else:
+            db.session.add(Notice(title=title, body=body, is_published=True))
+            db.session.commit()
+            flash("Notice published. Students can now see it on their dashboard.", "success")
+            return redirect(url_for("admin.notices"))
+
+    notice_list = Notice.query.order_by(Notice.created_at.desc(), Notice.id.desc()).all()
+    return render_template("admin/notices.html", notices=notice_list)
+
+
+@admin_bp.post("/notices/<int:notice_id>/toggle")
+@admin_required
+def toggle_notice(notice_id):
+    notice = db.get_or_404(Notice, notice_id)
+    notice.is_published = not notice.is_published
+    db.session.commit()
+    flash(
+        "Notice published." if notice.is_published else "Notice unpublished.",
+        "success",
+    )
+    return redirect(url_for("admin.notices"))
+
+
+@admin_bp.post("/notices/<int:notice_id>/delete")
+@admin_required
+def delete_notice(notice_id):
+    notice = db.get_or_404(Notice, notice_id)
+    db.session.delete(notice)
+    db.session.commit()
+    flash("Notice deleted.", "success")
+    return redirect(url_for("admin.notices"))
