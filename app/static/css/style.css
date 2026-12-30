@@ -667,3 +667,25 @@ td{padding:15px 12px}
  .material-category-card small{font-size:10px}
  .library-nav-button,.routine-nav-button{font-size:12px}
 }
+
+/* Notice Board */
+.notice-create-panel{min-height:0}
+.notice-form textarea{width:100%;min-height:130px;padding:12px;border:1.5px solid #9b8f7e;border-radius:0;background:#fffdf8;color:var(--ink);font:13px "DM Sans",sans-serif;resize:vertical}
+.notice-form textarea:focus{border:2px solid var(--red);outline:none}
+.notice-admin-list,.student-notice-list{display:grid;gap:13px}
+.notice-admin-item{min-height:0;padding:17px}
+.notice-admin-heading,.student-notice-meta{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+.notice-admin-heading h3{margin:0;font:600 18px "Space Grotesk",sans-serif}
+.notice-admin-heading small,.student-notice-meta time{font:9px "DM Mono",monospace;color:#82786c}
+.notice-body,.student-notice-item p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:12px}
+.notice-admin-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:14px}
+.notice-admin-actions form{margin:0}
+.student-notices-panel{min-height:0;margin:22px 0}
+.student-notice-item{padding:13px 0;border-bottom:1px solid #e5ddcf}
+.student-notice-item:last-child{border-bottom:0;padding-bottom:0}
+.student-notice-meta strong{font:600 15px "Space Grotesk",sans-serif}
+.student-notice-item p{margin:8px 0 0;color:#625a50}
+@media(max-width:650px){
+  .notice-admin-heading,.student-notice-meta{flex-direction:column;gap:6px}
+  .notice-admin-item{padding:14px}
+}
