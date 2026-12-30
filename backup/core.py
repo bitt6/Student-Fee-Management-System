@@ -31,6 +31,7 @@ BACKUP_RETRY_SECONDS = 60
 KEEP_BACKUPS = 30
 RETRY_DELAYS = (30, 120, 300)  # seconds between the four attempts
 MAGIC = b"SFMSBK1\n"
+ASSET_MAGIC = b"SFMSAS1\n"
 NAME_RE = re.compile(r"^fee-backup-(\d{8}T\d{6}Z)\.db\.enc$")
 REQUIRED_TABLES = {"admin_users", "students", "fee_records", "alembic_version"}
 
