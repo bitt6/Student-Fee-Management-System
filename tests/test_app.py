@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.extensions import db
-from app.models import AdminUser, FeeRecord, Student
+from app.models import AdminUser, FeeRecord, LearningResource, Student
 
 
 def make_admin(app):
@@ -361,3 +361,111 @@ def test_admin_pages_show_mobile_signout_and_navigation_controls(app, client):
         assert response.status_code == 200
         assert b"SIGN OUT" in response.data
         assert b'id="openMenu"' in response.data
+
+
+def test_learning_library_is_separate_for_admin_and_student(app, client, monkeypatch):
+    make_admin(app)
+    login_admin(client)
+
+    # A missing cloud configuration must not break the admin page.
+    monkeypatch.setattr("app.routes.admin.r2_is_configured", lambda: False)
+    page = client.get("/admin/library")
+    assert page.status_code == 200
+    assert b"Learning Library" in page.data
+    assert b"Cloud storage is not connected yet" in page.data
+
+    class FakeR2:
+        def generate_presigned_url(self, operation, Params, ExpiresIn):
+            if operation == "put_object":
+                return "https://storage.example.test/upload"
+            return "https://storage.example.test/private-file"
+
+        def head_object(self, Bucket, Key):
+            return {"ContentLength": 1024, "ContentType": "application/pdf"}
+
+        def delete_object(self, Bucket, Key):
+            return {}
+
+    fake_r2 = FakeR2()
+    monkeypatch.setattr("app.routes.admin.get_r2_client", lambda: fake_r2)
+    monkeypatch.setattr("app.routes.admin.get_r2_bucket", lambda: "private-learning-bucket")
+
+    prepared = client.post(
+        "/admin/library/upload-url",
+        json={
+            "filename": "newton-laws.pdf",
+            "file_size": 1024,
+            "subject": "physical_science",
+            "resource_type": "pdf",
+        },
+    )
+    assert prepared.status_code == 200
+    upload_data = prepared.get_json()
+    assert upload_data["upload_url"].startswith("https://storage.example.test/")
+    assert upload_data["headers"]["Content-Type"] == "application/pdf"
+
+    saved = client.post(
+        "/admin/library",
+        data={
+            "title": "Newton's Laws",
+            "description": "Class 10 Physical Science chapter notes.",
+            "subject": "physical_science",
+            "resource_type": "pdf",
+            "original_filename": "newton-laws.pdf",
+            "object_key": upload_data["object_key"],
+        },
+        follow_redirects=False,
+    )
+    assert saved.status_code == 302
+
+    with app.app_context():
+        resource = LearningResource.query.filter_by(title="Newton's Laws").one()
+        resource_id = resource.id
+        student = Student(
+            student_code="LIB-05", full_name="Library Test Student",
+            monthly_fee=Decimal("600.00"),
+        )
+        student.set_access_code("library-access")
+        db.session.add(student)
+        db.session.commit()
+
+    # Switching from the active admin session to Student Login is supported.
+    response = client.get("/student/login")
+    assert response.status_code == 200
+    response = client.post(
+        "/student/login",
+        data={"student_code": "LIB-05", "access_code": "library-access"},
+        follow_redirects=False,
+    )
+    assert response.status_code == 302
+
+    library_page = client.get("/student/library")
+    assert library_page.status_code == 200
+    assert b"Newton&#39;s Laws" in library_page.data or b"Newton's Laws" in library_page.data
+    assert b"Physical Science" in library_page.data
+
+    # Private file URLs are minted only after the signed-in student requests a resource.
+    monkeypatch.setattr("app.routes.student.get_r2_client", lambda: fake_r2)
+    monkeypatch.setattr("app.routes.student.get_r2_bucket", lambda: "private-learning-bucket")
+    file_response = client.get(f"/student/library/{resource_id}/file")
+    assert file_response.status_code == 302
+    assert file_response.headers["Location"] == "https://storage.example.test/private-file"
+
+    # A student cannot enter the admin uploader or delete resources.
+    assert client.get("/admin/library").status_code == 403
+
+
+def test_learning_library_rejects_unsupported_file_types(app, client):
+    make_admin(app)
+    login_admin(client)
+    response = client.post(
+        "/admin/library/upload-url",
+        json={
+            "filename": "not-a-pdf.docx",
+            "file_size": 2048,
+            "subject": "math",
+            "resource_type": "suggestion",
+        },
+    )
+    assert response.status_code == 400
+    assert b"PDF files" in response.data

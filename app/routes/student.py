@@ -1,9 +1,10 @@
 """Student self-service dashboard. A student can only access their own session record."""
 from datetime import date
-from flask import Blueprint, abort, render_template
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from ..models import FeeRecord
+from ..models import FeeRecord, LearningResource
+from ..storage import StorageNotConfigured, get_r2_bucket, get_r2_client
 
 student_bp = Blueprint("student", __name__)
 MONTHS = [
@@ -31,3 +32,101 @@ def dashboard():
         months=MONTHS,
         records=records,
     )
+
+
+LIBRARY_SUBJECTS = {
+    "math": "Math",
+    "physical_science": "Physical Science",
+    "life_science": "Life Science",
+}
+LIBRARY_TYPES = {
+    "lecture": "Lectures",
+    "pdf": "PDFs",
+    "suggestion": "Suggestions",
+}
+
+
+@student_bp.get("/library")
+@login_required
+def learning_library():
+    if getattr(current_user, "account_type", None) != "student":
+        abort(403)
+    subject_filter = request.args.get("subject", "all").strip()
+    type_filter = request.args.get("type", "all").strip()
+    query = LearningResource.query.filter_by(is_published=True)
+    if subject_filter in LIBRARY_SUBJECTS:
+        query = query.filter_by(subject=subject_filter)
+    else:
+        subject_filter = "all"
+    if type_filter in LIBRARY_TYPES:
+        query = query.filter_by(resource_type=type_filter)
+    else:
+        type_filter = "all"
+    resources = query.order_by(LearningResource.created_at.desc()).all()
+    counts = {
+        key: LearningResource.query.filter_by(
+            is_published=True, resource_type=key
+        ).count()
+        for key in LIBRARY_TYPES
+    }
+    return render_template(
+        "student/library.html",
+        resources=resources,
+        subject_filter=subject_filter,
+        type_filter=type_filter,
+        subjects=LIBRARY_SUBJECTS,
+        resource_types=LIBRARY_TYPES,
+        counts=counts,
+    )
+
+
+@student_bp.get("/library/<int:resource_id>")
+@login_required
+def learning_resource_detail(resource_id):
+    if getattr(current_user, "account_type", None) != "student":
+        abort(403)
+    resource = LearningResource.query.filter_by(
+        id=resource_id, is_published=True
+    ).first_or_404()
+    return render_template(
+        "student/resource_detail.html",
+        resource=resource,
+        file_url=url_for("student.learning_resource_file", resource_id=resource.id),
+        download_url=url_for(
+            "student.learning_resource_file",
+            resource_id=resource.id,
+            download=1,
+        ),
+    )
+
+
+@student_bp.get("/library/<int:resource_id>/file")
+@login_required
+def learning_resource_file(resource_id):
+    if getattr(current_user, "account_type", None) != "student":
+        abort(403)
+    resource = LearningResource.query.filter_by(
+        id=resource_id, is_published=True
+    ).first_or_404()
+    download = request.args.get("download") == "1"
+    safe_name = resource.original_filename.replace('"', "").replace("\\", "_")
+    disposition = f'attachment; filename="{safe_name}"' if download else f'inline; filename="{safe_name}"'
+    try:
+        client = get_r2_client()
+        signed_url = client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": get_r2_bucket(),
+                "Key": resource.object_key,
+                "ResponseContentType": resource.content_type,
+                "ResponseContentDisposition": disposition,
+            },
+            ExpiresIn=900,
+        )
+    except StorageNotConfigured as exc:
+        current_app.logger.warning("Learning file requested before R2 setup: %s", exc)
+        abort(503, description="Learning file storage is not connected yet.")
+    except Exception:
+        current_app.logger.exception("Unable to create signed learning file URL")
+        abort(502, description="Learning file could not be opened. Please retry.")
+    return redirect(signed_url, code=302)

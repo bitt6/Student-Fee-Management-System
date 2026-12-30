@@ -9,6 +9,7 @@
       <a class="nav-link active" href="{{ url_for('admin.dashboard') }}">▦ &nbsp;Overview</a>
       <a class="nav-link" href="{{ url_for('admin.students') }}">♧ &nbsp;Students</a>
       <a class="nav-link" href="{{ url_for('admin.fee_report') }}">₹ &nbsp;Fee management</a>
+      <a class="nav-link" href="{{ url_for('admin.library') }}">▤ &nbsp;Learning Library</a>
     </nav>
     <p class="nav-caption section-caption">LEARNING</p>
     <nav class="side-nav">
@@ -60,6 +61,7 @@
         <a class="action-card" href="{{ url_for('admin.students') }}"><span>♧</span><strong>VIEW STUDENTS</strong><small>Search, filter, edit and manage records</small><b>↗</b></a>
         <a class="action-card action-red" href="{{ url_for('admin.new_student') }}"><span>＋</span><strong>ADD STUDENT</strong><small>Create a student with their own monthly fee</small><b>↗</b></a>
         <a class="action-card" href="{{ url_for('admin.fee_report') }}"><span>₹</span><strong>FEE REPORT</strong><small>Review paid, unpaid and unprocessed fees</small><b>↗</b></a>
+        <a class="action-card action-red" href="{{ url_for('admin.library') }}"><span>▤</span><strong>LEARNING LIBRARY</strong><small>Upload lectures, PDFs and exam suggestions</small><b>↗</b></a>
       </div>
     </section>
     <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>ADMIN WORKSPACE <b>✳</b></span></footer>

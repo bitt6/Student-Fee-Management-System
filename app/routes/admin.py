@@ -1,14 +1,17 @@
 """Admin-only student and fee management views."""
 from datetime import date
+import uuid
 from decimal import Decimal, InvalidOperation
 from functools import wraps
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import func, or_
+from werkzeug.utils import secure_filename
 
 from ..extensions import db
-from ..models import FeeRecord, Student
+from ..models import FeeRecord, LearningResource, Student
+from ..storage import StorageNotConfigured, get_r2_bucket, get_r2_client, r2_is_configured
 
 admin_bp = Blueprint("admin", __name__)
 MONTHS = [
@@ -348,3 +351,218 @@ def update_fee(student_id, year, month):
     db.session.commit()
     flash(f"{MONTHS[month - 1]} {year} updated.", "success")
     return redirect(url_for("admin.student_fees", student_id=student.id, year=year))
+
+
+# Learning Library -----------------------------------------------------------
+LIBRARY_SUBJECTS = {
+    "math": "Math",
+    "physical_science": "Physical Science",
+    "life_science": "Life Science",
+}
+LIBRARY_TYPES = {
+    "lecture": "Lecture",
+    "pdf": "PDF",
+    "suggestion": "Suggestion",
+}
+LIBRARY_EXTENSIONS = {
+    ".mp4": "video/mp4",
+    ".webm": "video/webm",
+    ".mov": "video/quicktime",
+    ".m4v": "video/x-m4v",
+    ".pdf": "application/pdf",
+}
+LIBRARY_MAX_VIDEO_BYTES = 1024 * 1024 * 1024
+LIBRARY_MAX_PDF_BYTES = 100 * 1024 * 1024
+
+
+def _valid_library_upload(filename, resource_type, file_size):
+    safe_name = secure_filename(filename or "")
+    extension = ("." + safe_name.rsplit(".", 1)[-1].lower()) if "." in safe_name else ""
+    if resource_type == "lecture" and extension not in {".mp4", ".webm", ".mov", ".m4v"}:
+        return None, None, "Lecture files must be MP4, WebM, MOV or M4V videos."
+    if resource_type in {"pdf", "suggestion"} and extension != ".pdf":
+        return None, None, "PDF and Suggestion resources must be PDF files."
+    if extension not in LIBRARY_EXTENSIONS:
+        return None, None, "This file type is not supported."
+    limit = LIBRARY_MAX_VIDEO_BYTES if resource_type == "lecture" else LIBRARY_MAX_PDF_BYTES
+    if file_size <= 0 or file_size > limit:
+        limit_label = "1 GB" if resource_type == "lecture" else "100 MB"
+        return None, None, f"File size must be between 1 byte and {limit_label}."
+    return safe_name, LIBRARY_EXTENSIONS[extension], None
+
+
+@admin_bp.get("/library")
+@admin_required
+def library():
+    subject_filter = request.args.get("subject", "all").strip()
+    type_filter = request.args.get("type", "all").strip()
+    query = LearningResource.query
+    if subject_filter in LIBRARY_SUBJECTS:
+        query = query.filter_by(subject=subject_filter)
+    else:
+        subject_filter = "all"
+    if type_filter in LIBRARY_TYPES:
+        query = query.filter_by(resource_type=type_filter)
+    else:
+        type_filter = "all"
+    resources = query.order_by(LearningResource.created_at.desc()).all()
+    return render_template(
+        "admin/library.html",
+        resources=resources,
+        subject_filter=subject_filter,
+        type_filter=type_filter,
+        subjects=LIBRARY_SUBJECTS,
+        resource_types=LIBRARY_TYPES,
+        storage_ready=r2_is_configured(),
+        lecture_limit_mb=1024,
+        pdf_limit_mb=100,
+    )
+
+
+@admin_bp.post("/library/upload-url")
+@admin_required
+def library_upload_url():
+    payload = request.get_json(silent=True) or {}
+    filename = str(payload.get("filename", "")).strip()
+    subject = str(payload.get("subject", "")).strip()
+    resource_type = str(payload.get("resource_type", "")).strip()
+    try:
+        file_size = int(payload.get("file_size", 0))
+    except (TypeError, ValueError):
+        return jsonify(error="Invalid file size."), 400
+
+    if subject not in LIBRARY_SUBJECTS or resource_type not in LIBRARY_TYPES:
+        return jsonify(error="Choose a valid subject and content type."), 400
+    safe_name, content_type, error = _valid_library_upload(filename, resource_type, file_size)
+    if error:
+        return jsonify(error=error), 400
+
+    try:
+        bucket = get_r2_bucket()
+        client = get_r2_client()
+        suffix = safe_name.rsplit(".", 1)[-1].lower()
+        object_key = f"learning/{subject}/{resource_type}/{uuid.uuid4().hex}.{suffix}"
+        upload_url = client.generate_presigned_url(
+            "put_object",
+            Params={
+                "Bucket": bucket,
+                "Key": object_key,
+                "ContentType": content_type,
+            },
+            ExpiresIn=900,
+        )
+    except StorageNotConfigured as exc:
+        return jsonify(error=str(exc)), 503
+    except Exception:
+        current_app.logger.exception("Unable to create R2 upload URL")
+        return jsonify(error="Cloud storage could not prepare the upload. Try again."), 502
+
+    return jsonify(
+        upload_url=upload_url,
+        object_key=object_key,
+        headers={"Content-Type": content_type},
+        content_type=content_type,
+        max_bytes=LIBRARY_MAX_VIDEO_BYTES if resource_type == "lecture" else LIBRARY_MAX_PDF_BYTES,
+    )
+
+
+@admin_bp.post("/library")
+@admin_required
+def create_library_resource():
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
+    subject = request.form.get("subject", "").strip()
+    resource_type = request.form.get("resource_type", "").strip()
+    original_filename = request.form.get("original_filename", "").strip()
+    object_key = request.form.get("object_key", "").strip()
+
+    if not title or len(title) > 160:
+        flash("Enter a title using 1–160 characters.", "error")
+        return redirect(url_for("admin.library"))
+    if len(description) > 1000:
+        flash("Description must be 1,000 characters or fewer.", "error")
+        return redirect(url_for("admin.library"))
+    if subject not in LIBRARY_SUBJECTS or resource_type not in LIBRARY_TYPES:
+        flash("Choose a valid subject and content type.", "error")
+        return redirect(url_for("admin.library"))
+
+    safe_name, expected_type, error = _valid_library_upload(
+        original_filename, resource_type, 1
+    )
+    if error:
+        flash(error, "error")
+        return redirect(url_for("admin.library"))
+    expected_prefix = f"learning/{subject}/{resource_type}/"
+    if not object_key.startswith(expected_prefix) or ".." in object_key or len(object_key) > 512:
+        flash("The uploaded file reference is invalid. Please upload it again.", "error")
+        return redirect(url_for("admin.library"))
+
+    try:
+        client = get_r2_client()
+        bucket = get_r2_bucket()
+        stored = client.head_object(Bucket=bucket, Key=object_key)
+        size_bytes = int(stored.get("ContentLength", 0))
+        stored_type = stored.get("ContentType", "")
+        _safe_name, _expected, error = _valid_library_upload(
+            safe_name, resource_type, size_bytes
+        )
+        if error or stored_type != expected_type:
+            client.delete_object(Bucket=bucket, Key=object_key)
+            flash(error or "Uploaded file type did not match the selected content type.", "error")
+            return redirect(url_for("admin.library"))
+    except StorageNotConfigured as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("admin.library"))
+    except Exception:
+        current_app.logger.exception("Unable to verify uploaded R2 object")
+        flash("We could not verify the uploaded file in cloud storage. Try again.", "error")
+        return redirect(url_for("admin.library"))
+
+    resource = LearningResource(
+        title=title,
+        description=description,
+        subject=subject,
+        resource_type=resource_type,
+        original_filename=safe_name,
+        object_key=object_key,
+        content_type=expected_type,
+        file_size_bytes=size_bytes,
+        is_published=True,
+        uploaded_by_admin_id=current_user.id,
+    )
+    db.session.add(resource)
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        current_app.logger.exception("Unable to save learning resource metadata")
+        flash("The file uploaded, but its library record could not be saved. Please retry or remove the orphaned file.", "error")
+        return redirect(url_for("admin.library"))
+
+    flash(f"{title} was added to the Learning Library.", "success")
+    return redirect(url_for("admin.library", subject=subject, type=resource_type))
+
+
+@admin_bp.post("/library/<int:resource_id>/delete")
+@admin_required
+def delete_library_resource(resource_id):
+    resource = db.get_or_404(LearningResource, resource_id)
+    try:
+        get_r2_client().delete_object(
+            Bucket=get_r2_bucket(),
+            Key=resource.object_key,
+        )
+    except StorageNotConfigured as exc:
+        flash(str(exc), "error")
+        return redirect(url_for("admin.library"))
+    except Exception:
+        current_app.logger.exception("Unable to delete learning resource object")
+        flash("The stored file could not be deleted. The library record was kept.", "error")
+        return redirect(url_for("admin.library"))
+
+    db.session.delete(resource)
+    db.session.commit()
+    flash(f"{resource.title} was removed from the Learning Library.", "success")
+    return redirect(url_for("admin.library"))
+
+

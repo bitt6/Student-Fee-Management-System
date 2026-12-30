@@ -4,6 +4,10 @@
 <main class="student-page">
   <header class="student-top"><a class="symbol-mark" href="{{ url_for('main.home') }}">✳</a><form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="brutal-button compact-button" type="submit">SIGN OUT ↗</button></form></header>
   <section class="student-welcome"><p class="eyebrow">YOUR PERSONAL SPACE · {{ year }}</p><h1>HELLO,<br><span>{{ student.full_name }}.</span></h1><p class="welcome-description">LEARN. IMPROVE. REPEAT.</p></section>
+  <section class="student-learning-cta" data-reveal>
+    <div><p class="eyebrow">STUDY MATERIALS</p><h2>Ready for your next lesson?</h2><p>Open lectures, chapter PDFs and exam suggestions.</p></div>
+    <a class="brutal-button button-red" href="{{ url_for('student.learning_library') }}">OPEN LEARNING LIBRARY <span>↗</span></a>
+  </section>
   <section class="student-profile-card"><div><span class="eyebrow">STUDENT ID</span><strong>{{ student.student_code }}</strong></div><div><span class="eyebrow">DEFAULT MONTHLY FEE</span><strong>₹{{ "%.2f"|format(student.monthly_fee|float) }}</strong></div></section>
   {% set progress = namespace(paid=0, partial=0) %}
   {% for month_index in range(1, 13) %}

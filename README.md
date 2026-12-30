@@ -9,7 +9,7 @@ A responsive student workspace with a Flask backend and a PostgreSQL-ready datab
 - Restrained transitions and mobile-first responsive layout
 - No product name in the visible interface; the page uses **LEARN. IMPROVE. REPEAT.**
 - The only learning subjects are Math, Physical Science and Life Science
-- PDF Library and Lecture Library are separate placeholders for a later phase
+- Learning Library is organized by Math, Physical Science and Life Science, with separate Lecture, PDF and Suggestion sections
 
 ## Technology
 
@@ -38,7 +38,9 @@ The frontend and backend are served by the same Flask application. Student and p
 - Future months are not automatically marked Unpaid
 - Admin dashboard with live student and current-month fee summary
 - Three fixed subject areas: Math, Physical Science and Life Science
-- Separate PDF and Lecture sections marked Coming Soon
+- Admin-only upload and delete controls for Lecture videos, PDFs and Suggestion PDFs
+- Student-only Learning Library with subject and resource-type filters, private previews and downloads
+- Direct browser-to-Cloudflare-R2 uploads using short-lived signed URLs, so large videos do not pass through the Railway app server
 - CSRF protection on HTML forms, login throttling and basic security headers
 - Automated tests for public routes, access control, student creation and fee updates
 
@@ -114,11 +116,14 @@ With SQLite on a Railway volume, the app can back up the database to Google Driv
 
 After editing database models, generate a migration with `flask --app run.py db migrate -m "describe the schema change"`. Review the generated migration before committing it, then apply with `flask --app run.py db upgrade`.
 
+## Learning Library storage setup
+
+The Learning Library keeps resource metadata in the app database and stores the actual files in a private Cloudflare R2 bucket. Do not store large lecture files on the Railway application volume. Setup instructions, required Railway variables, CORS policy and upload limits are in [docs/LEARNING_LIBRARY.md](docs/LEARNING_LIBRARY.md). The Library UI can be viewed before R2 is connected, but file upload and preview remain unavailable until the four R2 variables are configured.
+
 ## Not implemented yet
 
-- PDF / video upload and object storage
 - Notices management
-- Subject lesson/content management
+- Per-student or class-specific resource publishing
 - Data export
 - Audit log and production end-to-end browser testing
 - Railway database provisioning and live deployment

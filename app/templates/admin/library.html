@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Learning Library · Admin{% endblock %}
+{% block content %}
+<main class="form-page library-admin-page">
+  <div class="form-page-top">
+    <a class="back-link" href="{{ url_for('admin.dashboard') }}">← ADMIN DASHBOARD</a>
+    <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+  </div>
+  <section class="library-heading">
+    <p class="eyebrow">STUDY MATERIALS · ADMIN CONTROL</p>
+    <h1>Learning <span>Library.</span></h1>
+    <p class="welcome-description">Upload lessons, PDFs and exam suggestions. Students see only published material after signing in.</p>
+  </section>
+
+  {% if not storage_ready %}
+  <section class="storage-warning panel">
+    <strong>Cloud storage is not connected yet.</strong>
+    <p class="form-help">The Library pages are ready, but uploads need a private Cloudflare R2 bucket. Add R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and R2_BUCKET_NAME to Railway Variables, then redeploy.</p>
+  </section>
+  {% endif %}
+
+  <section class="panel library-upload-panel">
+    <div class="panel-heading"><div><p class="eyebrow">ADD NEW MATERIAL</p><h2>Upload a resource</h2></div><span class="panel-index">01</span></div>
+    <form id="libraryResourceForm" method="post" action="{{ url_for('admin.create_library_resource') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="object_key" id="libraryObjectKey">
+      <input type="hidden" name="original_filename" id="libraryOriginalFilename">
+      <div class="library-form-grid">
+        <label>SUBJECT
+          <select name="subject" id="librarySubject" required>
+            <option value="math">Math</option>
+            <option value="physical_science">Physical Science</option>
+            <option value="life_science">Life Science</option>
+          </select>
+        </label>
+        <label>CONTENT TYPE
+          <select name="resource_type" id="libraryType" required>
+            <option value="lecture">Lecture video</option>
+            <option value="pdf">PDF</option>
+            <option value="suggestion">Suggestion PDF</option>
+          </select>
+        </label>
+        <label class="library-field-wide">TITLE
+          <input name="title" maxlength="160" required placeholder="e.g. Class 10 · Light · Lecture 01">
+        </label>
+        <label class="library-field-wide">DESCRIPTION
+          <textarea name="description" maxlength="1000" rows="3" placeholder="Chapter, class, topic or exam details"></textarea>
+        </label>
+      </div>
+      <div class="library-file-picker">
+        <label for="libraryFile">CHOOSE FILE</label>
+        <input id="libraryFile" type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v">
+        <p class="form-help" id="libraryFileHelp">Lecture: MP4, WebM, MOV or M4V · maximum 1 GB. PDFs: maximum 100 MB.</p>
+      </div>
+      <div class="upload-progress-wrap" id="libraryProgressWrap" hidden>
+        <div class="upload-progress-label"><span id="libraryUploadStatus">Preparing upload…</span><strong id="libraryUploadPercent">0%</strong></div>
+        <progress id="libraryProgress" max="100" value="0"></progress>
+      </div>
+      <button class="brutal-button button-red library-submit" id="librarySubmit" type="submit" {% if not storage_ready %}disabled{% endif %}>UPLOAD TO LIBRARY <span>↗</span></button>
+      <p class="form-help" id="libraryUploadError" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <section class="section-block library-list-section">
+    <div class="section-title-row"><div><p class="eyebrow">PUBLISHED MATERIAL</p><h2>Library resources</h2></div><span class="section-aside">{{ resources|length }} FILES</span></div>
+    <form method="get" class="library-filter-row">
+      <select name="subject" aria-label="Filter by subject">
+        <option value="all" {{ 'selected' if subject_filter == 'all' else '' }}>All subjects</option>
+        {% for key,label in subjects.items() %}<option value="{{ key }}" {{ 'selected' if subject_filter == key else '' }}>{{ label }}</option>{% endfor %}
+      </select>
+      <select name="type" aria-label="Filter by content type">
+        <option value="all" {{ 'selected' if type_filter == 'all' else '' }}>All content</option>
+        {% for key,label in resource_types.items() %}<option value="{{ key }}" {{ 'selected' if type_filter == key else '' }}>{{ label }}</option>{% endfor %}
+      </select>
+      <button class="brutal-button compact-button" type="submit">FILTER</button>
+      <a class="text-button" href="{{ url_for('admin.library') }}">RESET</a>
+    </form>
+    <div class="resource-list-grid">
+      {% for item in resources %}
+      <article class="resource-admin-card">
+        <div class="resource-card-top">
+          <span class="resource-kind kind-{{ item.resource_type }}">{{ resource_types[item.resource_type] }}</span>
+          <span class="resource-size">{{ item.file_size_label }}</span>
+        </div>
+        <p class="eyebrow">{{ subjects[item.subject] }}</p>
+        <h3>{{ item.title }}</h3>
+        {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+        <small>{{ item.original_filename }}</small>
+        <form method="post" action="{{ url_for('admin.delete_library_resource', resource_id=item.id) }}" data-confirm="Permanently delete this file from the Library?">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="danger-button" type="submit">DELETE RESOURCE</button>
+        </form>
+      </article>
+      {% else %}
+      <div class="empty-library panel"><div class="empty-icon">＋</div><h3>No resources added yet</h3><p>Upload your first Lecture, PDF or Suggestion. It will appear here and in the student library.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const form = document.getElementById("libraryResourceForm");
+  if (!form) return;
+  const type = document.getElementById("libraryType");
+  const file = document.getElementById("libraryFile");
+  const help = document.getElementById("libraryFileHelp");
+  const button = document.getElementById("librarySubmit");
+  const error = document.getElementById("libraryUploadError");
+  const progressWrap = document.getElementById("libraryProgressWrap");
+  const progress = document.getElementById("libraryProgress");
+  const percent = document.getElementById("libraryUploadPercent");
+  const status = document.getElementById("libraryUploadStatus");
+  const csrf = form.querySelector('input[name="csrf_token"]').value;
+
+  const updateFileType = () => {
+    const isLecture = type.value === "lecture";
+    file.accept = isLecture
+      ? "video/mp4,video/webm,video/quicktime,video/x-m4v"
+      : "application/pdf,.pdf";
+    help.textContent = isLecture
+      ? "Lecture: MP4, WebM, MOV or M4V · maximum 1 GB."
+      : "PDF / Suggestion: PDF only · maximum 100 MB.";
+    file.value = "";
+  };
+  type.addEventListener("change", updateFileType);
+  updateFileType();
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    error.textContent = "";
+    const selected = file.files[0];
+    if (!selected) { error.textContent = "Choose a file first."; return; }
+    if (!form.reportValidity()) return;
+
+    button.disabled = true;
+    progressWrap.hidden = false;
+    progress.value = 0;
+    percent.textContent = "0%";
+    status.textContent = "Preparing secure upload…";
+
+    try {
+      const prep = await fetch("{{ url_for('admin.library_upload_url') }}", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": csrf},
+        body: JSON.stringify({
+          filename: selected.name,
+          file_size: selected.size,
+          subject: document.getElementById("librarySubject").value,
+          resource_type: type.value
+        })
+      });
+      const prepared = await prep.json();
+      if (!prep.ok) throw new Error(prepared.error || "Could not prepare the upload.");
+
+      status.textContent = "Uploading directly to secure cloud storage…";
+      await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("PUT", prepared.upload_url);
+        xhr.setRequestHeader("Content-Type", prepared.content_type);
+        xhr.upload.addEventListener("progress", (e) => {
+          if (e.lengthComputable) {
+            const value = Math.round((e.loaded / e.total) * 100);
+            progress.value = value;
+            percent.textContent = value + "%";
+          }
+        });
+        xhr.addEventListener("load", () => {
+          if (xhr.status >= 200 && xhr.status < 300) resolve();
+          else reject(new Error("Cloud storage rejected the file (HTTP " + xhr.status + "). Check the bucket CORS settings."));
+        });
+        xhr.addEventListener("error", () => reject(new Error("Network error during upload. Check the R2 bucket CORS settings and try again.")));
+        xhr.addEventListener("abort", () => reject(new Error("Upload was cancelled.")));
+        xhr.send(selected);
+      });
+
+      document.getElementById("libraryObjectKey").value = prepared.object_key;
+      document.getElementById("libraryOriginalFilename").value = selected.name;
+      status.textContent = "Upload complete. Saving resource details…";
+      percent.textContent = "100%";
+      HTMLFormElement.prototype.submit.call(form);
+    } catch (err) {
+      error.textContent = err.message || "Upload failed. Please try again.";
+      status.textContent = "Upload did not finish.";
+      button.disabled = false;
+    }
+  });
+})();
+</script>
+{% endblock %}
