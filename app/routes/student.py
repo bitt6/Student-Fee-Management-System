@@ -3,10 +3,36 @@ from datetime import date
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from ..models import FeeRecord, LearningResource
+from ..models import FeeRecord, LearningResource, RoutineSlot
 from ..storage import StorageNotConfigured, get_r2_bucket, get_r2_client
 
 student_bp = Blueprint("student", __name__)
+WEEKDAYS = [
+    {"index": 0, "name": "Monday", "short": "MON"},
+    {"index": 1, "name": "Tuesday", "short": "TUE"},
+    {"index": 2, "name": "Wednesday", "short": "WED"},
+    {"index": 3, "name": "Thursday", "short": "THU"},
+    {"index": 4, "name": "Friday", "short": "FRI"},
+    {"index": 5, "name": "Saturday", "short": "SAT"},
+    {"index": 6, "name": "Sunday", "short": "SUN"},
+]
+ROUTINE_SUBJECTS = {
+    "math": "Math",
+    "physical_science": "Physical Science",
+    "life_science": "Life Science",
+}
+
+
+def weekly_schedule():
+    result = {day["index"]: [] for day in WEEKDAYS}
+    slots = RoutineSlot.query.order_by(
+        RoutineSlot.weekday.asc(), RoutineSlot.start_time.asc()
+    ).all()
+    for slot in slots:
+        result[slot.weekday].append(slot)
+    return result
+
+
 MONTHS = [
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
@@ -31,6 +57,25 @@ def dashboard():
         year=year,
         months=MONTHS,
         records=records,
+        weekdays=WEEKDAYS,
+        schedule=weekly_schedule(),
+        routine_subjects=ROUTINE_SUBJECTS,
+        has_any_routine=RoutineSlot.query.count() > 0,
+    )
+
+
+@student_bp.get("/routine")
+@login_required
+def class_routine():
+    if getattr(current_user, "account_type", None) != "student":
+        abort(403)
+    return render_template(
+        "student/routine.html",
+        student=current_user,
+        weekdays=WEEKDAYS,
+        schedule=weekly_schedule(),
+        routine_subjects=ROUTINE_SUBJECTS,
+        has_any_routine=RoutineSlot.query.count() > 0,
     )
 
 
@@ -63,12 +108,14 @@ def learning_library():
     else:
         type_filter = "all"
     resources = query.order_by(LearningResource.created_at.desc()).all()
-    counts = {
-        key: LearningResource.query.filter_by(
+    counts = {}
+    for key in LIBRARY_TYPES:
+        count_query = LearningResource.query.filter_by(
             is_published=True, resource_type=key
-        ).count()
-        for key in LIBRARY_TYPES
-    }
+        )
+        if subject_filter in LIBRARY_SUBJECTS:
+            count_query = count_query.filter_by(subject=subject_filter)
+        counts[key] = count_query.count()
     return render_template(
         "student/library.html",
         resources=resources,

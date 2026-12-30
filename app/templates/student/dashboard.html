@@ -6,7 +6,28 @@
   <section class="student-welcome"><p class="eyebrow">YOUR PERSONAL SPACE · {{ year }}</p><h1>HELLO,<br><span>{{ student.full_name }}.</span></h1><p class="welcome-description">LEARN. IMPROVE. REPEAT.</p></section>
   <section class="student-learning-cta" data-reveal>
     <div><p class="eyebrow">STUDY MATERIALS</p><h2>Ready for your next lesson?</h2><p>Open lectures, chapter PDFs and exam suggestions.</p></div>
-    <a class="brutal-button button-red" href="{{ url_for('student.learning_library') }}">OPEN LEARNING LIBRARY <span>↗</span></a>
+    <div class="student-cta-actions">
+      <a class="brutal-button button-red" href="{{ url_for('student.learning_library') }}">OPEN LEARNING LIBRARY <span>↗</span></a>
+      <a class="brutal-button" href="{{ url_for('student.class_routine') }}">CLASS ROUTINE <span>↗</span></a>
+    </div>
+  </section>
+  <section class="panel weekly-routine-preview" data-reveal>
+    <div class="panel-heading">
+      <div><p class="eyebrow">YOUR WEEK AT A GLANCE</p><h2>Class routine</h2></div>
+      <a class="text-button" href="{{ url_for('student.class_routine') }}">FULL ROUTINE ↗</a>
+    </div>
+    <div class="routine-mini-grid">
+      {% for day in weekdays %}
+      <article class="routine-mini-day">
+        <strong>{{ day.short }}</strong>
+        {% for slot in schedule[day.index] %}
+          <div class="routine-mini-slot"><b>{{ routine_subjects[slot.subject] }}</b><span>{{ slot.start_time }}–{{ slot.end_time }}</span></div>
+        {% else %}
+          <small>{{ 'No class' if has_any_routine else 'Not published yet' }}</small>
+        {% endfor %}
+      </article>
+      {% endfor %}
+    </div>
   </section>
   <section class="student-profile-card"><div><span class="eyebrow">STUDENT ID</span><strong>{{ student.student_code }}</strong></div><div><span class="eyebrow">DEFAULT MONTHLY FEE</span><strong>₹{{ "%.2f"|format(student.monthly_fee|float) }}</strong></div></section>
   {% set progress = namespace(paid=0, partial=0) %}

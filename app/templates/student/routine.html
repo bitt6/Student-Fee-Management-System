@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Class Routine · Student{% endblock %}
+{% block content %}
+<main class="student-page learning-page">
+  <header class="student-top">
+    <a class="symbol-mark" href="{{ url_for('student.dashboard') }}">✳</a>
+    <div class="student-top-actions">
+      <a class="brutal-button compact-button" href="{{ url_for('student.dashboard') }}">MY DASHBOARD</a>
+      <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+    </div>
+  </header>
+  <section class="routine-student-heading">
+    <p class="eyebrow">YOUR WEEKLY PLAN · CLASS SCHEDULE</p>
+    <h1>Class <span>Routine.</span></h1>
+    <p class="welcome-description">Your weekly teaching days, subjects and class timings.</p>
+  </section>
+  <section class="routine-week-grid">
+    {% for day in weekdays %}
+    <article class="routine-week-card {{ 'is-empty' if not schedule[day.index] else '' }}" data-reveal>
+      <div class="routine-week-title"><h2>{{ day.name }}</h2><span>{{ day.short }}</span></div>
+      {% for slot in schedule[day.index] %}
+      <div class="routine-slot"><strong>{{ routine_subjects[slot.subject] }}</strong><time>{{ slot.start_time }}–{{ slot.end_time }}</time></div>
+      {% else %}
+      <p class="routine-empty-note">{{ 'No class scheduled' if has_any_routine else 'Routine not published yet' }}</p>
+      {% endfor %}
+    </article>
+    {% endfor %}
+  </section>
+  <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>YOUR CLASS ROUTINE <b>✳</b></span></footer>
+</main>
+{% endblock %}
