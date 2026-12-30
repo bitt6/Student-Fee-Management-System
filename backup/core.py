@@ -521,29 +521,45 @@ def schedule() -> None:
     setup_logging()
     parent = os.getppid()
     retry_after = 0.0
+    marker = state_dir() / "pending"
+    claimed = state_dir() / "pending.processing"
+
+    # Recover a request claimed by a worker that was killed during a deployment.
+    if claimed.exists():
+        request_backup()
+        claimed.unlink(missing_ok=True)
+
     log.info(
         "Event-driven backup worker started (debounce %d seconds).",
         BACKUP_DEBOUNCE_SECONDS,
     )
     while os.getppid() == parent:
         try:
-            marker = state_dir() / "pending"
             if marker.exists() and time.monotonic() >= retry_after:
                 age = time.time() - marker.stat().st_mtime
                 if age >= BACKUP_DEBOUNCE_SECONDS:
-                    # Remove only the request being handled. A concurrent commit can
-                    # create a fresh marker while this backup is running.
-                    marker.unlink(missing_ok=True)
+                    # Atomic rename: a concurrent commit creates a new pending file
+                    # instead of having its request accidentally removed.
                     try:
-                        run_backup()
-                        retry_after = 0.0
-                    except AlreadyRunning:
-                        request_backup()
-                        retry_after = time.monotonic() + 15
-                    except Exception as error:
-                        log.error("Event backup failed; it will be retried: %s", redact(str(error)))
-                        request_backup()
-                        retry_after = time.monotonic() + BACKUP_RETRY_SECONDS
+                        marker.replace(claimed)
+                    except FileNotFoundError:
+                        pass
+                    else:
+                        try:
+                            run_backup()
+                            retry_after = 0.0
+                        except AlreadyRunning:
+                            request_backup()
+                            retry_after = time.monotonic() + 15
+                        except Exception as error:
+                            log.error(
+                                "Event backup failed; it will be retried: %s",
+                                redact(str(error)),
+                            )
+                            request_backup()
+                            retry_after = time.monotonic() + BACKUP_RETRY_SECONDS
+                        finally:
+                            claimed.unlink(missing_ok=True)
             time.sleep(2)
         except Exception as error:
             log.error("Backup worker loop error; will retry: %s", redact(str(error)))
