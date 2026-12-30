@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.extensions import db
-from app.models import AdminUser, FeeRecord, LearningResource, LearningTopic, RoutineSlot, Student
+from app.models import AdminUser, FeeRecord, LearningResource, LearningTopic, Notice, RoutineSlot, Student
 
 
 def make_admin(app):
@@ -629,3 +629,47 @@ def test_subject_library_shows_only_selected_subject_and_three_large_categories(
     assert b"Life Science" not in response.data
     assert b"ALL TOPICS" not in response.data
     assert b"material-category-card" in response.data
+
+
+def test_admin_can_publish_manage_and_student_can_view_notices(app, client):
+    make_admin(app)
+    assert login_admin(client).status_code == 302
+
+    page = client.get("/admin/notices")
+    assert page.status_code == 200
+    assert b"Notice board" in page.data
+
+    published = client.post(
+        "/admin/notices",
+        data={"title": "Class test", "body": "The class test is on Friday."},
+        follow_redirects=True,
+    )
+    assert published.status_code == 200
+    assert b"Notice published" in published.data
+
+    with app.app_context():
+        notice = Notice.query.filter_by(title="Class test").one()
+        notice_id = notice.id
+        student = Student(
+            student_code="NOTICE-01",
+            full_name="Notice Student",
+            monthly_fee=Decimal("500.00"),
+        )
+        student.set_access_code("notice-pass")
+        db.session.add(student)
+        db.session.commit()
+
+    assert client.get("/student/").status_code == 302
+    client.post(
+        "/student/login",
+        data={"student_code": "NOTICE-01", "access_code": "notice-pass"},
+    )
+    dashboard = client.get("/student/")
+    assert dashboard.status_code == 200
+    assert b"Class test" in dashboard.data
+    assert b"The class test is on Friday." in dashboard.data
+
+    client.post(f"/admin/notices/{notice_id}/toggle")
+    dashboard = client.get("/student/")
+    assert dashboard.status_code == 200
+    assert b"The class test is on Friday." not in dashboard.data
