@@ -15,7 +15,7 @@ A responsive student workspace with a Flask backend and a PostgreSQL-ready datab
 
 - Frontend: Jinja templates, HTML, CSS and vanilla JavaScript
 - Backend and web server: Python / Flask
-- Database: PostgreSQL in production; SQLite for local development
+- Database: SQLite on a persistent Railway volume in this deployment; Google Drive backups support SQLite
 - ORM and schema migrations: Flask-SQLAlchemy and Flask-Migrate / Alembic
 - Authentication: Flask-Login, CSRF-protected forms and Werkzeug password hashing
 - Login throttling: Flask-Limiter (configure Redis storage for multi-instance production)
@@ -98,16 +98,17 @@ Run `python -m pytest -q`. GitHub Actions runs these tests on pushes and pull re
 ## Railway deployment preparation
 
 1. Create a Railway web service from this repository.
-2. Add a Railway PostgreSQL database.
-3. Set `DATABASE_URL` to the PostgreSQL connection variable provided by Railway.
-4. Set `SECRET_KEY` to a long, random secret.
-5. Set `COOKIE_SECURE=true` when the website is served over HTTPS.
-6. Set `RATELIMIT_STORAGE_URI` to a persistent Redis connection URL for multi-instance production. Without it, login limits are stored only in process memory.
-7. Deploy the service. The Procfile starts Gunicorn and binds to Railway's `PORT`.
-8. Apply the committed schema once: `flask --app run.py db upgrade`.
-9. Run `flask --app run.py create-admin` in a secure interactive server console to create the first admin.
+2. Attach a persistent Railway volume to the `web` service at `/app/instance`. Do this before entering real student or fee records.
+3. Leave `DATABASE_URL` unset to use the configured SQLite database at `/app/instance/fee_tracker.db`. The Google Drive backup code in this project supports file-based SQLite only.
+4. Set `SECRET_KEY` to a long, random secret and `COOKIE_SECURE=true` when served over HTTPS.
+5. Apply the schema with `flask --app run.py db upgrade` before first use.
+6. Create the first administrator with `flask --app run.py create-admin` from a secure interactive server console.
 
 Do not expose the Access Code, Admin password, SECRET_KEY or database URL in public messages or commit them to GitHub.
+
+## Backups
+
+With SQLite on a Railway volume, the app can back up the database to Google Drive every 10 days at 2:00 AM IST, encrypted. Setup and restore steps: [docs/BACKUP.md](docs/BACKUP.md).
 
 ## Schema changes
 
@@ -118,6 +119,6 @@ After editing database models, generate a migration with `flask --app run.py db 
 - PDF / video upload and object storage
 - Notices management
 - Subject lesson/content management
-- Data export and backup automation
+- Data export
 - Audit log and production end-to-end browser testing
 - Railway database provisioning and live deployment
