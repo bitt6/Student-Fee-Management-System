@@ -31,8 +31,10 @@
   });
 
   // Reveal cards gently as they enter the viewport. Content stays visible without JS or reduced motion.
+  // Every authored data-reveal element must be observed. A narrow class allowlist
+  // left newly-added routine and library cards permanently transparent on mobile.
   const revealTargets = document.querySelectorAll(
-    ".welcome-section, .public-hero, .public-subject, .stat-card, .panel, .action-card, .page-heading, .student-month-card, .fee-row-card, .student-profile-card"
+    "[data-reveal], .welcome-section, .public-hero, .public-subject, .stat-card, .panel, .action-card, .page-heading, .student-month-card, .fee-row-card, .student-profile-card"
   );
   if ("IntersectionObserver" in window && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     document.body.classList.add("motion-ready");
