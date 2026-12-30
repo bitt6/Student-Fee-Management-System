@@ -58,7 +58,7 @@
         <article class="student-resource-card coming-soon-card" data-reveal>
           <div class="resource-card-top"><span class="resource-kind kind-{{ type_key }}">{{ resource_types[type_key] }}</span><span class="coming-tag">COMING SOON</span></div>
           <p class="eyebrow">{{ subjects[subject_filter] if subject_filter in subjects else 'ALL SUBJECTS' }}</p>
-          <h2>{{ resource_types[type_key] }} Coming Soon</h2>
+          <h2>{{ 'Lecture' if type_key == 'lecture' else 'PDF' if type_key == 'pdf' else 'Suggestion' }} Coming Soon</h2>
           <p>This section is ready. Your administrator will add {{ resource_types[type_key]|lower }} here later.</p>
         </article>
         {% endif %}
@@ -67,7 +67,7 @@
       <article class="student-resource-card coming-soon-card" data-reveal>
         <div class="resource-card-top"><span class="resource-kind kind-{{ type_filter }}">{{ resource_types[type_filter] }}</span><span class="coming-tag">COMING SOON</span></div>
         <p class="eyebrow">{{ subjects[subject_filter] if subject_filter in subjects else 'ALL SUBJECTS' }}</p>
-        <h2>{{ resource_types[type_filter] }} Coming Soon</h2>
+        <h2>{{ 'Lecture' if type_filter == 'lecture' else 'PDF' if type_filter == 'pdf' else 'Suggestion' }} Coming Soon</h2>
         <p>This section is ready. Your administrator will add {{ resource_types[type_filter]|lower }} here later.</p>
       </article>
     {% endif %}
