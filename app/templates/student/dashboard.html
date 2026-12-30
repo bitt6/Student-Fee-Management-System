@@ -29,6 +29,22 @@
       {% endfor %}
     </div>
   </section>
+  <section class="panel student-notices-panel" id="notices" data-reveal>
+    <div class="panel-heading">
+      <div><p class="eyebrow">IMPORTANT UPDATES</p><h2>Notice board</h2></div>
+      <span class="panel-index">{{ notices|length }} PUBLISHED</span>
+    </div>
+    <div class="student-notice-list">
+      {% for notice in notices %}
+      <article class="student-notice-item">
+        <div class="student-notice-meta"><strong>{{ notice.title }}</strong><time>{{ notice.created_at.strftime('%d %b %Y') }}</time></div>
+        <p>{{ notice.body }}</p>
+      </article>
+      {% else %}
+      <p class="form-help">There are no published notices right now.</p>
+      {% endfor %}
+    </div>
+  </section>
   <section class="student-profile-card"><div><span class="eyebrow">STUDENT ID</span><strong>{{ student.student_code }}</strong></div><div><span class="eyebrow">DEFAULT MONTHLY FEE</span><strong>₹{{ "%.2f"|format(student.monthly_fee|float) }}</strong></div></section>
   {% set progress = namespace(paid=0, partial=0) %}
   {% for month_index in range(1, 13) %}

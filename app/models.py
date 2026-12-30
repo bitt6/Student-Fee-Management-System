@@ -241,3 +241,20 @@ class RoutineSlot(db.Model):
     def end_time_display(self):
         return datetime.strptime(self.end_time, "%H:%M").strftime("%I:%M %p").lstrip("0")
 
+
+class Notice(db.Model):
+    """A notice published by an administrator for signed-in students."""
+
+    __tablename__ = "notices"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(160), nullable=False)
+    body = db.Column(db.Text, nullable=False)
+    is_published = db.Column(db.Boolean, nullable=False, default=True, index=True)
+    created_at = db.Column(
+        db.DateTime(timezone=True), nullable=False,
+        default=lambda: datetime.now(timezone.utc), index=True,
+    )
+
+    def __repr__(self):
+        return f"<Notice {self.id}: {self.title}>"
