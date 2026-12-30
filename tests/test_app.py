@@ -286,3 +286,78 @@ def test_monthly_fee_change_preserves_history_and_paid_months(app, client):
         assert db.session.get(FeeRecord, current_id).amount == Decimal("500.00")
         assert db.session.get(FeeRecord, paid_id).amount == Decimal("500.00")
         assert db.session.get(FeeRecord, future_id).amount == Decimal("650.00")
+
+
+def test_admin_session_can_switch_to_student_and_back(app, client):
+    make_admin(app)
+    with app.app_context():
+        student = Student(
+            student_code="05", full_name="Rudra Biswas",
+            monthly_fee=Decimal("600.00"),
+        )
+        student.set_access_code("Rudra05@")
+        db.session.add(student)
+        db.session.commit()
+
+    assert login_admin(client).status_code == 302
+
+    # An existing admin session must be cleared, not redirected back to admin.
+    response = client.get("/student/login")
+    assert response.status_code == 200
+    assert b"Student" in response.data
+    assert b"sign in" in response.data
+
+    response = client.post(
+        "/student/login",
+        data={"student_code": "05", "access_code": "Rudra05@"}, 
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+    assert b"Rudra Biswas" in response.data
+
+    # The Student Dashboard exposes a working POST sign-out form.
+    dashboard = client.get("/student/")
+    assert dashboard.status_code == 200
+    assert b'action="/logout"' in dashboard.data
+    response = client.post("/logout", follow_redirects=False)
+    assert response.status_code == 302
+
+    # After sign-out, the admin can sign in again in the same browser.
+    response = client.get("/admin/login")
+    assert response.status_code == 200
+    response = login_admin(client)
+    assert response.status_code == 302
+    assert client.get("/admin/").status_code == 200
+
+
+def test_student_session_can_switch_to_admin(app, client):
+    make_admin(app)
+    with app.app_context():
+        student = Student(
+            student_code="STU-SWITCH", full_name="Switch Student",
+            monthly_fee=Decimal("600.00"),
+        )
+        student.set_access_code("switch-code")
+        db.session.add(student)
+        db.session.commit()
+
+    client.post(
+        "/student/login",
+        data={"student_code": "STU-SWITCH", "access_code": "switch-code"},
+    )
+    response = client.get("/admin/login")
+    assert response.status_code == 200
+    assert b"Admin" in response.data
+    response = login_admin(client)
+    assert response.status_code == 302
+    assert client.get("/admin/").status_code == 200
+
+
+def test_admin_pages_show_mobile_signout_and_navigation_controls(app, client):
+    make_admin(app)
+    login_admin(client)
+    for path in ("/admin/", "/admin/students", "/admin/fees"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert b"SIGN OUT" in response.data
+        assert b'id="openMenu"' in response.data
