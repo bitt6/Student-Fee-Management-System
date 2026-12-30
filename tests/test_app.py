@@ -35,6 +35,12 @@ def test_rate_limit_falls_back_for_invalid_railway_client_ip(app):
         assert client_ip_for_rate_limit() == "192.0.2.15"
 
 
+def test_hsts_is_set_when_secure_sessions_are_enabled(app, client):
+    app.config["SESSION_COOKIE_SECURE"] = True
+    response = client.get("/")
+    assert response.headers.get("Strict-Transport-Security") == "max-age=31536000"
+
+
 def test_public_pages_and_health_endpoint(client):
     response = client.get("/")
     assert response.status_code == 200
