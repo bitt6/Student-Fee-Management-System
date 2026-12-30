@@ -637,7 +637,7 @@ def test_admin_can_publish_manage_and_student_can_view_notices(app, client):
 
     page = client.get("/admin/notices")
     assert page.status_code == 200
-    assert b"Notice board" in page.data
+    assert b"Notice" in page.data and b"Board." in page.data
 
     published = client.post(
         "/admin/notices",
