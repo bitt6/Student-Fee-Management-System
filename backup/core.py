@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 IST = timezone(timedelta(hours=5, minutes=30))  # India has no daylight saving.
 BACKUP_DEBOUNCE_SECONDS = 3
 BACKUP_RETRY_SECONDS = 60
-KEEP_BACKUPS = 30
+KEEP_BACKUPS = 300
 RETRY_DELAYS = (30, 120, 300)  # seconds between the four attempts
 MAGIC = b"SFMSBK1\n"
 ASSET_MAGIC = b"SFMSAS1\n"
