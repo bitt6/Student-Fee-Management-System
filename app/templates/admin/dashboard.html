@@ -8,6 +8,7 @@
     <nav class="side-nav">
       <a class="nav-link active" href="{{ url_for('admin.dashboard') }}">▦ &nbsp;Overview</a>
       <a class="nav-link" href="{{ url_for('admin.students') }}">♧ &nbsp;Students</a>
+      <a class="nav-link" href="{{ url_for('admin.fee_report') }}">₹ &nbsp;Fee management</a>
     </nav>
     <p class="nav-caption section-caption">LEARNING</p>
     <nav class="side-nav">
@@ -28,20 +29,37 @@
     </section>
     <section class="stats-grid">
       <article class="stat-card stat-card-red"><div class="stat-heading"><span>TOTAL STUDENTS</span><span>♧</span></div><strong class="stat-value">{{ total_students }}</strong><p>All student records</p></article>
-      <article class="stat-card"><div class="stat-heading"><span>ACTIVE STUDENTS</span><span>✓</span></div><strong class="stat-value">{{ active_students }}</strong><p>Currently active</p></article>
-      <article class="stat-card"><div class="stat-heading"><span>PAID · {{ month_name|upper }}</span><span>₹</span></div><strong class="stat-value">{{ paid_count }}</strong><p>Fully paid this month</p></article>
-      <article class="stat-card"><div class="stat-heading"><span>UNPAID · {{ month_name|upper }}</span><span>!</span></div><strong class="stat-value">{{ unpaid_count }}</strong><p>Nothing received yet</p></article>
+      <article class="stat-card"><div class="stat-heading"><span>ACTIVE STUDENTS</span><span>✓</span></div><strong class="stat-value">{{ active_students }}</strong><p>{{ inactive_students }} inactive</p></article>
+      <article class="stat-card"><div class="stat-heading"><span>PAID · {{ month_name|upper }}</span><span>₹</span></div><strong class="stat-value">{{ summary.paid_count }}</strong><p>Payments recorded</p></article>
+      <article class="stat-card"><div class="stat-heading"><span>UNPAID · {{ month_name|upper }}</span><span>!</span></div><strong class="stat-value">{{ summary.unpaid_count }}</strong><p>Marked unpaid by admin</p></article>
     </section>
-    <section class="panel admin-summary">
-      <div class="panel-heading"><div><p class="eyebrow">COLLECTION</p><h2>Fees collected this month</h2></div><span class="panel-index">01</span></div>
-      <strong class="money-total">₹{{ "%.2f"|format(collected|float) }}</strong>
-      <p class="form-help">Includes full and partial payments. {{ partial_count }} student(s) have paid partially this month.</p>
+    <section class="admin-finance-grid">
+      <article class="panel admin-summary">
+        <div class="panel-heading"><div><p class="eyebrow">COLLECTION</p><h2>Collected this month</h2></div><span class="panel-index">01</span></div>
+        <strong class="money-total">₹{{ "%.2f"|format(summary.collected|float) }}</strong>
+        <p class="form-help">Includes partial receipts. {{ summary.partial_count }} student(s) are marked partially paid.</p>
+      </article>
+      <article class="panel admin-summary pending-summary">
+        <div class="panel-heading"><div><p class="eyebrow">PENDING</p><h2>Still to collect</h2></div><span class="panel-index">02</span></div>
+        <strong class="money-total">₹{{ "%.2f"|format(summary.pending|float) }}</strong>
+        <p class="form-help">{{ summary.not_started_count }} month record(s) not yet updated.</p>
+      </article>
+    </section>
+    <section class="panel expectation-panel">
+      <div><p class="eyebrow">MONTHLY TARGET</p><h2>Expected from active students</h2></div>
+      <strong class="money-total">₹{{ "%.2f"|format(summary.expected|float) }}</strong>
+      <div class="collection-progress" role="img" aria-label="Collection progress">
+        {% set rate = (summary.collected|float / summary.expected|float * 100) if summary.expected|float > 0 else 0 %}
+        <span style="width: {{ [rate, 100]|min }}%"></span>
+      </div>
+      <p class="form-help">{{ "%.1f"|format((summary.collected|float / summary.expected|float * 100) if summary.expected|float > 0 else 0) }}% collected · {{ summary.not_started_count }} not started</p>
     </section>
     <section class="section-block">
       <div class="section-title-row"><div><p class="eyebrow">MANAGE RECORDS</p><h2>Quick actions</h2></div></div>
       <div class="action-grid">
-        <a class="action-card" href="{{ url_for('admin.students') }}"><span>♧</span><strong>VIEW STUDENTS</strong><small>Search, edit and manage records</small><b>↗</b></a>
-        <a class="action-card action-red" href="{{ url_for('admin.new_student') }}"><span>＋</span><strong>ADD STUDENT</strong><small>Create a new student record</small><b>↗</b></a>
+        <a class="action-card" href="{{ url_for('admin.students') }}"><span>♧</span><strong>VIEW STUDENTS</strong><small>Search, filter, edit and manage records</small><b>↗</b></a>
+        <a class="action-card action-red" href="{{ url_for('admin.new_student') }}"><span>＋</span><strong>ADD STUDENT</strong><small>Create a student with their own monthly fee</small><b>↗</b></a>
+        <a class="action-card" href="{{ url_for('admin.fee_report') }}"><span>₹</span><strong>FEE REPORT</strong><small>Review paid, unpaid and unprocessed fees</small><b>↗</b></a>
       </div>
     </section>
     <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>ADMIN WORKSPACE <b>✳</b></span></footer>

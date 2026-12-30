@@ -9,7 +9,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <label for="full_name">FULL NAME</label><input id="full_name" name="full_name" value="{{ student.full_name if student else '' }}" required maxlength="120">
       <label for="student_code">STUDENT ID</label><input id="student_code" name="student_code" value="{{ student.student_code if student else '' }}" required maxlength="24" placeholder="e.g. STU-001">
-      <label for="monthly_fee">MONTHLY FEE (₹)</label><input id="monthly_fee" name="monthly_fee" type="number" min="0" step="0.01" value="{{ student.monthly_fee if student else '0.00' }}" required>
+      <label for="monthly_fee">INDIVIDUAL MONTHLY FEE (₹)</label><input id="monthly_fee" name="monthly_fee" type="number" min="0" step="0.01" value="{{ student.monthly_fee if student else default_monthly_fee }}" required>
       <label for="access_code">{{ 'NEW ACCESS CODE (OPTIONAL)' if student else 'ACCESS CODE' }}</label><input id="access_code" name="access_code" type="password" minlength="6" {{ ' ' if student else 'required' }} autocomplete="new-password" placeholder="{{ 'Leave blank to keep current code' if student else 'At least 6 characters' }}">
       {% if student %}<label class="check-label"><input type="checkbox" name="is_active" {{ 'checked' if student.is_active else '' }}> Student account is active</label>{% endif %}
       <button class="brutal-button button-red" type="submit">{{ 'SAVE CHANGES' if student else 'CREATE STUDENT' }} <span>↗</span></button>
