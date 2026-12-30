@@ -76,7 +76,10 @@ def first_admin_setup():
 @limiter.limit("5 per 15 minutes")
 def admin_login():
     if current_user.is_authenticated:
-        return redirect(url_for("admin.dashboard") if current_user.account_type == "admin" else url_for("student.dashboard"))
+        if current_user.account_type == "admin":
+            return redirect(url_for("admin.dashboard"))
+        # Switch cleanly when an already signed-in student opens Admin Login.
+        logout_user()
     if request.method == "POST":
         username = request.form.get("username", "").strip()
         password = request.form.get("password", "")
@@ -92,7 +95,10 @@ def admin_login():
 @limiter.limit("5 per 15 minutes")
 def student_login():
     if current_user.is_authenticated:
-        return redirect(url_for("admin.dashboard") if current_user.account_type == "admin" else url_for("student.dashboard"))
+        if current_user.account_type == "student":
+            return redirect(url_for("student.dashboard"))
+        # An admin session must not hijack the Student Login page.
+        logout_user()
     if request.method == "POST":
         student_code = request.form.get("student_code", "").strip().upper()
         access_code = request.form.get("access_code", "")
