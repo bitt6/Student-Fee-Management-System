@@ -37,6 +37,7 @@ The frontend and backend are served by the same Flask application. Student and p
 - Student can see only their own current-year payment history
 - Future months are not automatically marked Unpaid
 - Admin dashboard with live student and current-month fee summary
+- Admin-managed Notice Board; students see only published notices on their dashboard
 - Three fixed subject areas: Math, Physical Science and Life Science
 - Admin-only upload and delete controls for Lecture videos, PDFs and Suggestion PDFs
 - Student-only Learning Library with subject and resource-type filters, private previews and downloads
@@ -44,7 +45,7 @@ The frontend and backend are served by the same Flask application. Student and p
 - CSRF protection on HTML forms, login throttling and basic security headers
 - Automated tests for public routes, access control, student creation and fee updates
 
-This is an early working stage. Audit logs, tested backup/restore, persistent rate-limit storage and production end-to-end checks are still needed before real student records are used.
+Production checks still required: a full restore rehearsal, persistent rate-limit storage before scaling beyond one replica, and real mobile/desktop browser end-to-end testing.
 
 ## Project layout
 
@@ -122,7 +123,6 @@ The Learning Library keeps resource metadata in the app database and stores the 
 
 ## Not implemented yet
 
-- Notices management
 - Per-student or class-specific resource publishing
 - Data export
 - Audit log and production end-to-end browser testing
