@@ -29,7 +29,8 @@ def test_public_pages_and_health_endpoint(client):
     assert b"Physical Science" in response.data
     assert b"Life Science" in response.data
     assert b"CLASS ROUTINE" in response.data
-    assert b"/student/library?subject=math" in response.data
+    assert b"/subjects/math" in response.data
+    assert b'href="/routine"' in response.data
     script = client.get("/static/js/main.js")
     assert script.status_code == 200
     assert b"[data-reveal]" in script.data
