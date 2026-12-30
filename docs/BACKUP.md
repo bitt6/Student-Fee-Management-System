@@ -92,36 +92,9 @@ Enable backups in one environment only. A second environment using the same fold
 
 ## 5. Wake the app daily for the 10-day scheduler
 
-First, on GitHub, choose **Add file → Create new file**, name it `.github/workflows/backup-wake.yml`, paste this and commit it to `main`. Committing to `main` redeploys the app.
+The workflow file `.github/workflows/backup-wake.yml` is included in this pull request. Once this pull request is merged into `main`, GitHub Actions will request the app's health endpoint daily at 02:02 IST. It uses the current Railway public URL directly, so no GitHub secret or repository variable is required. The Flask scheduler uploads only when its 10-day interval is due.
 
-```yaml
-name: Wake app for backup
-
-# Railway's Free plan puts idle services to sleep. This request, just after
-# 2:00 AM IST, wakes the app so its scheduler can check whether the 10-day interval is due. It needs no secret.
-# Set the repository variable APP_URL (for example https://name.up.railway.app).
-
-on:
-  schedule:
-    - cron: "32 20 * * *" # 02:02 IST
-  workflow_dispatch:
-
-permissions: {}
-
-jobs:
-  wake:
-    if: vars.APP_URL != ''
-    runs-on: ubuntu-latest
-    steps:
-      - name: Request the health page
-        env:
-          APP_URL: ${{ vars.APP_URL }}
-        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 "$APP_URL/api/health"
-```
-
-Then go to **Settings → Secrets and variables → Actions → Variables → New repository variable**. Name it `APP_URL` and set it to your app's address, for example `https://your-app.up.railway.app` (no trailing slash).
-
-GitHub runs scheduled workflows from the default branch only, and disables them in a public repository after 60 days without repository activity; re-enable it on the **Actions** tab.
+The workflow also supports `workflow_dispatch`, so it can be started manually from the Actions tab. GitHub runs scheduled workflows from the default branch only, and disables them in a public repository after 60 days without repository activity; re-enable it on the **Actions** tab.
 
 ## 6. Check that it works
 
