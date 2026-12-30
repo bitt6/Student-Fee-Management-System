@@ -14,13 +14,8 @@ def home():
 
 @main_bp.get("/routine")
 def routine_entry():
-    if not current_user.is_authenticated:
-        return redirect(url_for("auth.login_choice"))
-    if getattr(current_user, "account_type", None) == "admin":
-        return redirect(url_for("admin.routine"))
-    if getattr(current_user, "account_type", None) == "student":
-        return redirect(url_for("student.class_routine"))
-    abort(403)
+    # The weekly timetable is public information; never require an account.
+    return redirect(url_for("student.class_routine"))
 
 
 @main_bp.get("/subjects/<subject>")

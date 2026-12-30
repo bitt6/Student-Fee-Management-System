@@ -31,6 +31,7 @@ def test_public_pages_and_health_endpoint(client):
     assert b"CLASS ROUTINE" in response.data
     assert b"/subjects/math" in response.data
     assert b'href="/routine"' in response.data
+    assert b"weekly class routine is open to everyone" in response.data.lower()
     script = client.get("/static/js/main.js")
     assert script.status_code == 200
     assert b"[data-reveal]" in script.data
@@ -460,7 +461,7 @@ def test_learning_library_is_separate_for_admin_and_student(app, client, monkeyp
     )
     assert response.status_code == 302
 
-    library_page = client.get("/student/library")
+    library_page = client.get("/student/library?subject=physical_science")
     assert library_page.status_code == 200
     assert b"Newton&#39;s Laws" in library_page.data or b"Newton's Laws" in library_page.data
     assert b"Physical Science" in library_page.data
@@ -591,3 +592,40 @@ def test_admin_routine_rejects_invalid_times_without_overwriting_existing(app, c
     with app.app_context():
         assert RoutineSlot.query.count() == original_count
         assert RoutineSlot.query.filter_by(weekday=0, subject="math").count() == 1
+
+
+def test_class_routine_is_public_without_login(client):
+    response = client.get("/routine", follow_redirects=True)
+    assert response.status_code == 200
+    assert b"OPEN TO EVERYONE" in response.data
+    assert b"See the days, subjects and class timings without signing in." in response.data
+    assert b"SIGN OUT" not in response.data
+    assert b"ADMIN LOGIN" not in response.data
+    assert b"STUDENT LOGIN" not in response.data
+
+
+def test_subject_library_shows_only_selected_subject_and_three_large_categories(app, client):
+    with app.app_context():
+        student = Student(
+            student_code="SUBJECT-01", full_name="Subject Test",
+            monthly_fee=Decimal("600.00"),
+        )
+        student.set_access_code("subject-pass")
+        db.session.add(student)
+        db.session.commit()
+
+    client.post(
+        "/student/login",
+        data={"student_code": "SUBJECT-01", "access_code": "subject-pass"},
+        follow_redirects=False,
+    )
+    response = client.get("/student/library?subject=math")
+    assert response.status_code == 200
+    assert b"Math" in response.data
+    assert b"Lectures" in response.data
+    assert b"PDFs" in response.data
+    assert b"Suggestions" in response.data
+    assert b"Physical Science" not in response.data
+    assert b"Life Science" not in response.data
+    assert b"ALL TOPICS" not in response.data
+    assert b"material-category-card" in response.data
