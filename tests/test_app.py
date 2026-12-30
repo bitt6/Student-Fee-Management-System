@@ -43,6 +43,10 @@ def test_admin_can_create_student_and_month_records(app, client):
     make_admin(app)
     assert login_admin(client).status_code == 302
 
+    form_response = client.get("/admin/students/new")
+    assert form_response.status_code == 200
+    assert b'value="600.00"' in form_response.data
+
     response = client.post(
         "/admin/students/new",
         data={
