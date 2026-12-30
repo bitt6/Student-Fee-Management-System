@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.extensions import db
-from app.models import AdminUser, FeeRecord, LearningResource, Student
+from app.models import AdminUser, FeeRecord, LearningResource, RoutineSlot, Student
 
 
 def make_admin(app):
@@ -469,3 +469,80 @@ def test_learning_library_rejects_unsupported_file_types(app, client):
     )
     assert response.status_code == 400
     assert b"PDF files" in response.data
+
+
+
+def test_admin_can_publish_weekly_routine_and_student_can_view_it(app, client):
+    make_admin(app)
+    assert login_admin(client).status_code == 302
+
+    response = client.get("/admin/routine")
+    assert response.status_code == 200
+    assert b"Monday" in response.data and b"Sunday" in response.data
+
+    saved = client.post(
+        "/admin/routine",
+        data={
+            "subjects_0": ["math", "physical_science"],
+            "start_0_math": "16:00",
+            "end_0_math": "17:00",
+            "start_0_physical_science": "17:15",
+            "end_0_physical_science": "18:15",
+            "subjects_3": ["life_science"],
+            "start_3_life_science": "18:30",
+            "end_3_life_science": "19:15",
+        },
+        follow_redirects=False,
+    )
+    assert saved.status_code == 302
+    assert saved.headers["Location"].endswith("/admin/routine")
+
+    with app.app_context():
+        assert RoutineSlot.query.count() == 3
+        student = Student(
+            student_code="ROUTINE-01", full_name="Routine Student",
+            monthly_fee=Decimal("600.00"),
+        )
+        student.set_access_code("routine-pass")
+        db.session.add(student)
+        db.session.commit()
+
+    client.post(
+        "/student/login",
+        data={"student_code": "ROUTINE-01", "access_code": "routine-pass"},
+        follow_redirects=False,
+    )
+    dashboard = client.get("/student/")
+    assert dashboard.status_code == 200
+    assert b"Class routine" in dashboard.data
+    assert b"Physical Science" in dashboard.data
+    assert b"16:00" in dashboard.data
+
+    routine_page = client.get("/student/routine")
+    assert routine_page.status_code == 200
+    assert b"Monday" in routine_page.data
+    assert b"Thursday" in routine_page.data
+    assert b"Life Science" in routine_page.data
+    assert client.get("/admin/routine").status_code == 403
+
+
+def test_admin_routine_rejects_invalid_times_without_overwriting_existing(app, client):
+    make_admin(app)
+    login_admin(client)
+    original = client.post(
+        "/admin/routine",
+        data={"subjects_0": ["math"], "start_0_math": "16:00", "end_0_math": "17:00"},
+    )
+    assert original.status_code == 302
+    with app.app_context():
+        original_count = RoutineSlot.query.count()
+
+    invalid = client.post(
+        "/admin/routine",
+        data={"subjects_1": ["math"], "start_1_math": "18:00", "end_1_math": "17:00"},
+        follow_redirects=False,
+    )
+    assert invalid.status_code == 302
+    with app.app_context():
+        assert RoutineSlot.query.count() == original_count
+        assert RoutineSlot.query.filter_by(weekday=0, subject="math").count() == 1
