@@ -205,7 +205,7 @@ def rclone(*args: str) -> str:
         try:
             result = subprocess.run(
                 [binary, *args, "--retries", "3", "--contimeout", "30s", "--timeout", "120s"],
-                env=environment, capture_output=True, text=True, timeout=600,
+                env=environment, capture_output=True, text=True, timeout=3600,
             )
         except subprocess.TimeoutExpired:
             raise BackupError(f"rclone {args[0]} timed out.") from None
@@ -267,11 +267,11 @@ def _asset_backups_on_drive() -> set:
     )
 
 
-def _encrypt_asset_file(source: Path, destination: Path, key: bytes) -> None:
+def _encrypt_asset_stream(reader, destination: Path, key: bytes) -> None:
     """Encrypt a potentially large R2 object without loading it into memory."""
     nonce = os.urandom(12)
     encryptor = Cipher(algorithms.AES(key), modes.GCM(nonce)).encryptor()
-    with source.open("rb") as reader, destination.open("wb") as writer:
+    with destination.open("wb") as writer:
         writer.write(ASSET_MAGIC + nonce)
         while True:
             chunk = reader.read(1024 * 1024)
@@ -280,6 +280,11 @@ def _encrypt_asset_file(source: Path, destination: Path, key: bytes) -> None:
             writer.write(encryptor.update(chunk))
         writer.write(encryptor.finalize())
         writer.write(encryptor.tag)
+
+
+def _encrypt_asset_file(source: Path, destination: Path, key: bytes) -> None:
+    with source.open("rb") as reader:
+        _encrypt_asset_stream(reader, destination, key)
 
 
 def _decrypt_asset_file(source: Path, destination: Path, key: bytes) -> None:
@@ -333,13 +338,16 @@ def preserve_asset(object_key: str, key: bytes = None, existing: set = None) -> 
     client, bucket = _r2_storage()
     with tempfile.TemporaryDirectory() as scratch:
         scratch = Path(scratch)
-        plain = scratch / "source"
         sealed = scratch / "resource.enc"
         try:
-            client.download_file(bucket, object_key, str(plain))
+            response = client.get_object(Bucket=bucket, Key=object_key)
+            body = response["Body"]
+            try:
+                _encrypt_asset_stream(body, sealed, key)
+            finally:
+                body.close()
         except Exception as error:
             raise BackupError(f"Could not read learning resource from R2: {error}") from None
-        _encrypt_asset_file(plain, sealed, key)
         rclone("copyto", str(sealed), remote_path(remote_name))
         log.info("Archived learning resource %s to Google Drive.", object_key)
 
