@@ -26,7 +26,8 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 ROOT = Path(__file__).resolve().parent.parent
 IST = timezone(timedelta(hours=5, minutes=30))  # India has no daylight saving.
 BACKUP_HOUR_IST = 2
-KEEP_DAYS = 30
+BACKUP_INTERVAL_DAYS = 10
+KEEP_BACKUPS = 30
 RETRY_DELAYS = (30, 120, 300)  # seconds between the four attempts
 MAGIC = b"SFMSBK1\n"
 NAME_RE = re.compile(r"^fee-backup-(\d{8}T\d{6}Z)\.db\.enc$")
@@ -223,11 +224,11 @@ def ist_day(name: str):
 
 
 def expired(names: list) -> list:
-    """Keep the newest backup of each of the latest KEEP_DAYS days; return the rest."""
+    """Keep the newest 30 backup dates; return older files."""
     keep = {}
     for name in sorted(names, reverse=True):
         day = ist_day(name)
-        if day not in keep and len(keep) < KEEP_DAYS:
+        if day not in keep and len(keep) < KEEP_BACKUPS:
             keep[day] = name
     return [name for name in names if name not in keep.values()]
 
@@ -342,16 +343,25 @@ def latest_slot(now: datetime) -> datetime:
 
 
 def is_due(now: datetime) -> bool:
+    """Run at the 2:00 AM IST slot once 10 days have elapsed since last success."""
     last = read_status().get("last_success")
-    return not last or datetime.fromisoformat(last) < latest_slot(now)
+    if not last:
+        return True  # first backup: catch up at the next scheduler check
+    try:
+        last_success = datetime.fromisoformat(last)
+    except (TypeError, ValueError):
+        return True  # recover safely from a malformed status file
+    if last_success.tzinfo is None:
+        last_success = last_success.replace(tzinfo=timezone.utc)
+    return latest_slot(now) >= latest_slot(last_success) + timedelta(days=BACKUP_INTERVAL_DAYS)
 
 
 def schedule() -> None:
-    """Run at 2:00 AM IST, and catch up after sleep, restarts or failures."""
+    """Run every 10 days at 2:00 AM IST, catching up after sleep or restarts."""
     setup_logging()
     parent = os.getppid()
     retry_after = 0.0
-    log.info("Scheduler started: daily at %02d:00 IST.", BACKUP_HOUR_IST)
+    log.info("Scheduler started: every %d days at %02d:00 IST.", BACKUP_INTERVAL_DAYS, BACKUP_HOUR_IST)
     mount = os.getenv("RAILWAY_VOLUME_MOUNT_PATH")
     if os.getenv("RAILWAY_ENVIRONMENT") and not (mount and database_path().is_relative_to(mount)):
         log.warning("The database is NOT on a volume and will be lost on redeploy.")
