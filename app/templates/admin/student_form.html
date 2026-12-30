@@ -2,7 +2,7 @@
 {% block title %}{{ 'Edit' if student else 'Add' }} student · Learn. Improve. Repeat.{% endblock %}
 {% block content %}
 <main class="form-page">
-  <a class="back-link" href="{{ url_for('admin.students') }}">← BACK TO STUDENTS</a>
+  <div class="form-page-top"><a class="back-link" href="{{ url_for('admin.students') }}">← BACK TO STUDENTS</a><form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form></div>
   <section class="form-page-card">
     <p class="eyebrow">STUDENT RECORD</p><h1>{{ 'Edit student.' if student else 'Add a student.' }}</h1>
     <form method="post" class="stack-form">
