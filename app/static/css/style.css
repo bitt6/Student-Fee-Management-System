@@ -581,3 +581,89 @@ td{padding:15px 12px}
  .routine-time-selects select{height:42px;font-size:13px}
  .routine-time-selects select:last-child{flex-basis:68px}
 }
+
+
+
+/* Clear, large controls for the public routine and subject-first library */
+.public-help-note{font-size:14px;line-height:1.6}
+.public-routine-link{min-height:58px;padding:0 20px;font-size:14px;font-weight:500;box-shadow:4px 4px 0 var(--ink)}
+.login-choices{gap:15px}
+.login-choices .brutal-button{min-height:62px;padding:0 24px;font-size:14px;letter-spacing:.06em}
+.public-subject{min-height:155px;padding:19px;box-shadow:4px 4px 0 var(--ink)}
+.public-subject span{font-size:12px}
+.public-subject strong{font-size:27px}
+.public-subject b{right:18px;top:28px;font-size:46px}
+.public-subject small{font-size:12px}
+.public-section-heading h2{font-size:32px}
+.routine-nav-button,.library-nav-button{min-height:58px;padding:0 20px;font-size:14px;letter-spacing:.04em;box-shadow:4px 4px 0 var(--ink)}
+.routine-student-heading h1{font-size:clamp(48px,9vw,76px)}
+.routine-student-heading .welcome-description{max-width:750px;font-size:18px;line-height:1.55}
+.routine-week-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:24px}
+.routine-week-card{min-height:155px;padding:22px;box-shadow:4px 4px 0 var(--ink)}
+.routine-week-title h2{font-size:28px}
+.routine-week-title span{font-size:12px}
+.routine-slot{padding:14px 0}
+.routine-slot strong{font-size:18px}
+.routine-slot time{font-size:15px}
+.routine-empty-note{font-size:15px}
+.library-student-hero h1{font-size:clamp(48px,9vw,76px)}
+.library-student-hero .welcome-description{font-size:18px;line-height:1.55;max-width:760px}
+.library-subject-picker-simple{gap:16px;margin:24px 0}
+.library-subject-picker-simple .subject-filter-card{min-height:175px;padding:22px;box-shadow:4px 4px 0 var(--ink)}
+.library-subject-picker-simple .subject-filter-card span{font-size:12px}
+.library-subject-picker-simple .subject-filter-card strong{font-size:30px}
+.library-subject-picker-simple .subject-filter-card b{font-size:50px}
+.library-subject-picker-simple .subject-filter-card small{font-size:12px;font-weight:600;letter-spacing:.06em}
+.subject-page-hero{padding-bottom:18px}
+.subject-material-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:18px 0 30px}
+.material-category-card{position:relative;display:flex;min-width:0;min-height:190px;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:12px;padding:20px;border:2px solid var(--line);background:#f1d9d1;box-shadow:4px 4px 0 var(--ink);transition:transform .18s ease,box-shadow .18s ease,outline .18s ease}
+.material-category-card.category-pdf{background:var(--blue-soft)}
+.material-category-card.category-suggestion{background:var(--green-soft)}
+.material-category-card:hover{transform:translateY(-3px);box-shadow:6px 7px 0 var(--ink)}
+.material-category-card.is-selected{outline:3px solid var(--red);outline-offset:3px;transform:translateY(-2px)}
+.material-category-icon{display:grid;place-items:center;width:48px;height:48px;border:2px solid var(--line);background:rgba(255,255,255,.55);font-size:23px}
+.material-category-card strong{font:700 clamp(25px,3vw,34px)/1.1 "Space Grotesk",sans-serif;letter-spacing:-.04em}
+.material-category-card small{font:11px "DM Mono",monospace;line-height:1.5;color:#70675d}
+.material-category-card>b{display:flex;width:100%;justify-content:space-between;padding-top:12px;border-top:1px solid rgba(30,25,20,.35);font:600 13px "DM Mono",monospace;letter-spacing:.07em}
+.topic-list-section .section-title-row h2{font-size:32px}
+.topic-student-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.topic-student-card{min-height:195px;padding:22px;box-shadow:4px 4px 0 var(--ink)}
+.topic-student-top{font-size:12px}
+.topic-student-top b{font-size:20px}
+.topic-student-card h2{margin:24px 0 8px;font-size:29px;line-height:1.15}
+.topic-student-card p{font-size:15px;line-height:1.55}
+.topic-open-label{font-size:13px;padding-top:13px}
+.topic-open-label span{font-size:20px}
+.topic-resource-section .section-title-row h2{font-size:32px}
+.student-resource-card h2{font-size:24px}
+.student-resource-card p{font-size:15px;line-height:1.55}
+.library-open-button{min-height:54px;padding:0 20px;font-size:13px}
+.empty-library h3{font-size:26px}
+.empty-library p{font-size:16px;line-height:1.6}
+@media(max-width:760px){
+ .public-subject-grid{grid-template-columns:1fr;gap:13px}
+ .public-subject{min-height:140px;padding:18px}
+ .public-subject strong{font-size:28px}
+ .subject-material-choices{grid-template-columns:1fr;gap:13px}
+ .material-category-card{min-height:160px;padding:20px}
+ .material-category-card strong{font-size:30px}
+ .topic-student-grid{grid-template-columns:1fr}
+ .topic-student-card{min-height:170px}
+ .routine-week-grid{grid-template-columns:1fr}
+ .routine-week-card{min-height:130px}
+ .library-subject-picker-simple{grid-template-columns:1fr}
+ .library-subject-picker-simple .subject-filter-card{min-height:145px}
+ .routine-nav-button,.library-nav-button{min-height:54px;padding:0 16px;font-size:13px}
+ .login-choices{display:grid;grid-template-columns:1fr;gap:13px}
+ .login-choices .brutal-button{width:100%;min-height:60px;font-size:14px}
+ .public-section-heading h2{font-size:28px}
+}
+@media(max-width:430px){
+ .routine-student-heading h1,.library-student-hero h1{font-size:48px}
+ .routine-student-heading .welcome-description,.library-student-hero .welcome-description{font-size:16px}
+ .topic-list-section .section-title-row h2,.topic-resource-section .section-title-row h2{font-size:27px}
+ .topic-student-card h2{font-size:26px}
+ .material-category-card strong{font-size:28px}
+ .material-category-card small{font-size:10px}
+ .library-nav-button,.routine-nav-button{font-size:12px}
+}
