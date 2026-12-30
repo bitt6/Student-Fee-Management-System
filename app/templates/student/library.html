@@ -1,42 +1,52 @@
 {% extends "base.html" %}
-{% block title %}Learning Library · Student{% endblock %}
+{% block title %}{{ subjects[subject_filter] if subject_filter in subjects else 'Learning Library' }} · Learn. Improve. Repeat.{% endblock %}
 {% block content %}
 <main class="student-page learning-page">
   <header class="student-top">
-    <a class="symbol-mark" href="{{ url_for('student.dashboard') }}">✳</a>
+    <a class="symbol-mark" href="{{ url_for('main.home') }}">✳</a>
     <div class="student-top-actions">
-      <a class="brutal-button compact-button" href="{{ url_for('student.dashboard') }}">MY DASHBOARD</a>
-      <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+      {% if current_user.is_authenticated and current_user.account_type == 'student' %}
+        <a class="brutal-button library-nav-button" href="{{ url_for('student.dashboard') }}">MY DASHBOARD <span>↗</span></a>
+      {% elif current_user.is_authenticated and current_user.account_type == 'admin' %}
+        <a class="brutal-button library-nav-button" href="{{ url_for('admin.dashboard') }}">ADMIN DASHBOARD <span>↗</span></a>
+      {% endif %}
     </div>
   </header>
-  <section class="library-student-hero" data-reveal>
-    <p class="eyebrow">YOUR STUDY SPACE · SUBJECTS → TOPICS → LESSONS</p>
-    <h1>Learning <span>Library.</span></h1>
-    <p class="welcome-description">Choose a subject, open a topic or chapter, then find its Lecture Parts, PDFs and Suggestions.</p>
+
+  {% if subject_filter in subjects %}
+  <section class="library-student-hero subject-page-hero" data-reveal>
+    <p class="eyebrow">YOUR STUDY SPACE · {{ subjects[subject_filter]|upper }}</p>
+    <h1>{{ subjects[subject_filter] }}<span>.</span></h1>
+    <p class="welcome-description">Choose one type of study material, then open the topic or chapter you need.</p>
   </section>
 
-  <section class="library-subject-picker" aria-label="Choose a subject">
-    <a class="subject-filter-card {{ 'is-selected' if subject_filter == 'math' else '' }}" href="{{ url_for('student.learning_library', subject='math', type=type_filter) }}">
-      <span>01 · MATHEMATICS</span><strong>Math</strong><b>∑</b>
+  <section class="subject-material-choices" aria-label="Choose study material type">
+    <a class="material-category-card category-lecture {{ 'is-selected' if type_filter == 'lecture' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='lecture') }}">
+      <span class="material-category-icon">▶</span>
+      <strong>Lectures</strong>
+      <small>VIDEO LESSONS · {{ counts.lecture }} FILE(S)</small>
+      <b>OPEN ↗</b>
     </a>
-    <a class="subject-filter-card {{ 'is-selected' if subject_filter == 'physical_science' else '' }}" href="{{ url_for('student.learning_library', subject='physical_science', type=type_filter) }}">
-      <span>02 · PHYSICAL SCIENCE</span><strong>Physical Science</strong><b>⚗</b>
+    <a class="material-category-card category-pdf {{ 'is-selected' if type_filter == 'pdf' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='pdf') }}">
+      <span class="material-category-icon">▤</span>
+      <strong>PDFs</strong>
+      <small>NOTES & STUDY FILES · {{ counts.pdf }} FILE(S)</small>
+      <b>OPEN ↗</b>
     </a>
-    <a class="subject-filter-card {{ 'is-selected' if subject_filter == 'life_science' else '' }}" href="{{ url_for('student.learning_library', subject='life_science', type=type_filter) }}">
-      <span>03 · LIFE SCIENCE</span><strong>Life Science</strong><b>✿</b>
+    <a class="material-category-card category-suggestion {{ 'is-selected' if type_filter == 'suggestion' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='suggestion') }}">
+      <span class="material-category-icon">✳</span>
+      <strong>Suggestions</strong>
+      <small>EXAM PRACTICE · {{ counts.suggestion }} FILE(S)</small>
+      <b>OPEN ↗</b>
     </a>
-  </section>
-
-  <section class="library-type-bar" aria-label="Filter topics by content type">
-    <a class="{{ 'active' if type_filter == 'all' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='all') }}">ALL TOPICS</a>
-    <a class="{{ 'active' if type_filter == 'lecture' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='lecture') }}">LECTURES <span>{{ counts.lecture }}</span></a>
-    <a class="{{ 'active' if type_filter == 'pdf' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='pdf') }}">PDFs <span>{{ counts.pdf }}</span></a>
-    <a class="{{ 'active' if type_filter == 'suggestion' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='suggestion') }}">SUGGESTIONS <span>{{ counts.suggestion }}</span></a>
   </section>
 
   <section class="section-block topic-list-section">
     <div class="section-title-row">
-      <div><p class="eyebrow">CHAPTERS & TOPICS</p><h2>{{ subjects[subject_filter] if subject_filter in subjects else 'All subjects' }}</h2></div>
+      <div>
+        <p class="eyebrow">{% if type_filter == 'all' %}CHAPTERS & TOPICS{% else %}{{ resource_types[type_filter]|upper }} · CHAPTERS{% endif %}</p>
+        <h2>{% if type_filter == 'all' %}{{ subjects[subject_filter] }} Topics{% else %}Choose a topic{% endif %}</h2>
+      </div>
       <span class="section-aside">{{ topics|length }} TOPIC(S)</span>
     </div>
     <div class="topic-student-grid">
@@ -44,19 +54,14 @@
       <a class="topic-student-card" data-reveal href="{{ url_for('student.learning_topic_detail', topic_id=topic.id, type=type_filter) }}">
         <div class="topic-student-top"><span>{{ subjects[topic.subject] }}</span><b>↗</b></div>
         <h2>{{ topic.title }}</h2>
-        {% if topic.description %}<p>{{ topic.description }}</p>{% else %}<p>Open this chapter to view its lessons and study materials.</p>{% endif %}
-        <div class="topic-count-row">
-          <span>▶ {{ topic_counts[topic.id].lecture }} Lectures</span>
-          <span>▤ {{ topic_counts[topic.id].pdf }} PDFs</span>
-          <span>✳ {{ topic_counts[topic.id].suggestion }} Suggestions</span>
-        </div>
-        <strong class="topic-open-label">OPEN TOPIC <span>→</span></strong>
+        {% if topic.description %}<p>{{ topic.description }}</p>{% else %}<p>Open this chapter to view its {{ resource_types[type_filter]|lower if type_filter in resource_types else 'study materials' }}.</p>{% endif %}
+        <div class="topic-open-label">OPEN TOPIC <span>→</span></div>
       </a>
       {% else %}
       <article class="empty-library panel topic-empty-state" data-reveal>
         <div class="empty-icon">▤</div>
-        <h3>{% if subject_filter == 'all' %}Topics Coming Soon{% else %}{{ subjects[subject_filter] }} Topics Coming Soon{% endif %}</h3>
-        <p>The subject section is ready. When the administrator adds a topic or chapter, it will appear here. Each topic can contain multiple lecture parts, PDFs and suggestions.</p>
+        <h3>{% if type_filter == 'all' %}Topics Coming Soon{% else %}{{ resource_types[type_filter] }} Coming Soon{% endif %}</h3>
+        <p>{% if type_filter == 'all' %}The {{ subjects[subject_filter] }} section is ready. Topics and chapters will appear here when the administrator adds them.{% else %}No {{ resource_types[type_filter]|lower }} have been added to {{ subjects[subject_filter] }} topics yet. This section will appear here when material is published.{% endif %}</p>
       </article>
       {% endfor %}
     </div>
@@ -64,16 +69,29 @@
 
   {% if legacy_resources %}
   <section class="section-block">
-    <div class="section-title-row"><div><p class="eyebrow">OLDER MATERIAL</p><h2>Other resources</h2></div></div>
+    <div class="section-title-row"><div><p class="eyebrow">OLDER MATERIAL</p><h2>Other {{ resource_types[type_filter]|lower if type_filter in resource_types else 'resources' }}</h2></div></div>
     <div class="resource-list-grid student-resource-grid">
       {% for item in legacy_resources %}
       <article class="student-resource-card" data-reveal>
         <span class="resource-kind kind-{{ item.resource_type }}">{{ resource_types[item.resource_type] }}</span>
-        <p class="eyebrow">{{ subjects[item.subject] }}</p><h2>{{ item.title }}</h2>
-        <a class="brutal-button compact-button button-red" href="{{ url_for('student.learning_resource_detail', resource_id=item.id) }}">OPEN <span>↗</span></a>
+        <h2>{{ item.title }}</h2>
+        <a class="brutal-button library-open-button" href="{{ url_for('student.learning_resource_detail', resource_id=item.id) }}">OPEN <span>↗</span></a>
       </article>
       {% endfor %}
     </div>
+  </section>
+  {% endif %}
+
+  {% else %}
+  <section class="library-student-hero" data-reveal>
+    <p class="eyebrow">YOUR STUDY SPACE</p>
+    <h1>Choose a <span>Subject.</span></h1>
+    <p class="welcome-description">Select one subject. Its topics, Lectures, PDFs and Suggestions will open on a separate page.</p>
+  </section>
+  <section class="library-subject-picker library-subject-picker-simple" aria-label="Choose a subject">
+    <a class="subject-filter-card" href="{{ url_for('student.learning_library', subject='math') }}"><span>01 · MATHEMATICS</span><strong>Math</strong><b>∑</b><small>OPEN SUBJECT ↗</small></a>
+    <a class="subject-filter-card" href="{{ url_for('student.learning_library', subject='physical_science') }}"><span>02 · PHYSICAL SCIENCE</span><strong>Physical Science</strong><b>⚗</b><small>OPEN SUBJECT ↗</small></a>
+    <a class="subject-filter-card" href="{{ url_for('student.learning_library', subject='life_science') }}"><span>03 · LIFE SCIENCE</span><strong>Life Science</strong><b>✿</b><small>OPEN SUBJECT ↗</small></a>
   </section>
   {% endif %}
   <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>STUDENT LEARNING LIBRARY <b>✳</b></span></footer>
