@@ -37,7 +37,6 @@ The frontend and backend are served by the same Flask application. Student and p
 - Student can see only their own current-year payment history
 - Future months are not automatically marked Unpaid
 - Admin dashboard with live student and current-month fee summary
-- Admin-managed Notice Board; students see only published notices on their dashboard
 - Three fixed subject areas: Math, Physical Science and Life Science
 - Admin-only upload and delete controls for Lecture videos, PDFs and Suggestion PDFs
 - Student-only Learning Library with subject and resource-type filters, private previews and downloads

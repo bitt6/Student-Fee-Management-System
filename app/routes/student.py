@@ -3,7 +3,7 @@ from datetime import date
 from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
-from ..models import FeeRecord, LearningResource, LearningTopic, Notice, RoutineSlot
+from ..models import FeeRecord, LearningResource, LearningTopic, RoutineSlot
 from ..storage import StorageNotConfigured, get_r2_bucket, get_r2_client
 
 student_bp = Blueprint("student", __name__)
@@ -61,7 +61,6 @@ def dashboard():
         schedule=weekly_schedule(),
         routine_subjects=ROUTINE_SUBJECTS,
         has_any_routine=RoutineSlot.query.count() > 0,
-        notices=Notice.query.filter_by(is_published=True).order_by(Notice.created_at.desc(), Notice.id.desc()).limit(10).all(),
     )
 
 

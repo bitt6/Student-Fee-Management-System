@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.extensions import db
-from app.models import AdminUser, FeeRecord, LearningResource, LearningTopic, Notice, RoutineSlot, Student
+from app.models import AdminUser, FeeRecord, LearningResource, LearningTopic, RoutineSlot, Student
 
 
 def make_admin(app):
@@ -26,6 +26,7 @@ def test_public_pages_and_health_endpoint(client):
     response = client.get("/")
     assert response.status_code == 200
     assert b"LEARN. IMPROVE." in response.data
+    assert b"languageToggle" not in response.data
     assert b"Physical Science" in response.data
     assert b"Life Science" in response.data
     assert b"CLASS ROUTINE" in response.data
@@ -550,9 +551,12 @@ def test_admin_can_publish_weekly_routine_and_student_can_view_it(app, client):
     )
     dashboard = client.get("/student/")
     assert dashboard.status_code == 200
-    assert b"Class routine" in dashboard.data
-    assert b"Physical Science" in dashboard.data
-    assert b"4:00 PM" in dashboard.data
+    assert b"Ready for your next lesson?" not in dashboard.data
+    assert b"YOUR WEEK AT A GLANCE" not in dashboard.data
+    assert b"Class routine" not in dashboard.data
+    assert b"Notice board" not in dashboard.data
+    assert b"Payment progress" in dashboard.data
+    assert b"Payment history" in dashboard.data
 
     routine_page = client.get("/student/routine")
     assert routine_page.status_code == 200
@@ -629,59 +633,3 @@ def test_subject_library_shows_only_selected_subject_and_three_large_categories(
     assert b"Life Science" not in response.data
     assert b"ALL TOPICS" not in response.data
     assert b"material-category-card" in response.data
-
-
-def test_admin_can_publish_manage_and_student_can_view_notices(app, client):
-    make_admin(app)
-    assert login_admin(client).status_code == 302
-
-    page = client.get("/admin/notices")
-    assert page.status_code == 200
-    assert b"Notice" in page.data and b"Board." in page.data
-
-    published = client.post(
-        "/admin/notices",
-        data={"title": "Class test", "body": "The class test is on Friday."},
-        follow_redirects=True,
-    )
-    assert published.status_code == 200
-    assert b"Notice published" in published.data
-
-    with app.app_context():
-        notice = Notice.query.filter_by(title="Class test").one()
-        notice_id = notice.id
-        student = Student(
-            student_code="NOTICE-01",
-            full_name="Notice Student",
-            monthly_fee=Decimal("500.00"),
-        )
-        student.set_access_code("notice-pass")
-        db.session.add(student)
-        db.session.commit()
-
-    assert client.get("/student/").status_code == 403
-    client.post(
-        "/student/login",
-        data={"student_code": "NOTICE-01", "access_code": "notice-pass"},
-    )
-    dashboard = client.get("/student/")
-    assert dashboard.status_code == 200
-    assert b"Class test" in dashboard.data
-    assert b"The class test is on Friday." in dashboard.data
-
-    # A student cannot change notice publication state.
-    assert client.post(f"/admin/notices/{notice_id}/toggle").status_code == 403
-
-    # Switch back to the administrator account to unpublish the notice.
-    client.get("/admin/login")
-    login_admin(client)
-    assert client.post(f"/admin/notices/{notice_id}/toggle").status_code == 302
-
-    client.get("/student/login")
-    client.post(
-        "/student/login",
-        data={"student_code": "NOTICE-01", "access_code": "notice-pass"},
-    )
-    dashboard = client.get("/student/")
-    assert dashboard.status_code == 200
-    assert b"The class test is on Friday." not in dashboard.data
