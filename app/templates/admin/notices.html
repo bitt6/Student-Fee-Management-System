@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Notice Board · Admin{% endblock %}
+{% block content %}
+<main class="form-page">
+  <div class="form-page-top">
+    <a class="back-link" href="{{ url_for('admin.dashboard') }}">← ADMIN DASHBOARD</a>
+    <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+  </div>
+
+  <section class="library-heading">
+    <p class="eyebrow">STUDENT UPDATES · ADMIN CONTROL</p>
+    <h1>Notice <span>Board.</span></h1>
+    <p class="welcome-description">Publish an update here. Only published notices appear on student dashboards.</p>
+  </section>
+
+  <section class="panel notice-create-panel">
+    <div class="panel-heading"><div><p class="eyebrow">NEW UPDATE</p><h2>Publish a notice</h2></div><span class="panel-index">01</span></div>
+    <form method="post" action="{{ url_for('admin.notices') }}" class="stack-form notice-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="noticeTitle">TITLE</label>
+      <input id="noticeTitle" name="title" maxlength="160" required placeholder="e.g. Class timing update">
+      <label for="noticeBody">NOTICE</label>
+      <textarea id="noticeBody" name="body" maxlength="5000" rows="5" required placeholder="Write the notice for students"></textarea>
+      <button class="brutal-button button-red" type="submit">PUBLISH NOTICE <span>↗</span></button>
+    </form>
+  </section>
+
+  <section class="section-block">
+    <div class="section-title-row"><div><p class="eyebrow">ALL UPDATES</p><h2>Notice history</h2></div><span class="section-aside">{{ notices|length }} NOTICE(S)</span></div>
+    <div class="notice-admin-list">
+      {% for notice in notices %}
+      <article class="panel notice-admin-item">
+        <div class="notice-admin-heading">
+          <div><h3>{{ notice.title }}</h3><small>{{ notice.created_at.strftime('%d %b %Y, %I:%M %p') }}</small></div>
+          <span class="status-pill {{ 'status-active' if notice.is_published else 'status-inactive' }}">{{ 'PUBLISHED' if notice.is_published else 'UNPUBLISHED' }}</span>
+        </div>
+        <p class="notice-body">{{ notice.body }}</p>
+        <div class="notice-admin-actions">
+          <form method="post" action="{{ url_for('admin.toggle_notice', notice_id=notice.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="brutal-button compact-button" type="submit">{{ 'UNPUBLISH' if notice.is_published else 'PUBLISH' }}</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.delete_notice', notice_id=notice.id) }}" data-confirm="Delete this notice permanently?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="danger-button" type="submit">DELETE</button>
+          </form>
+        </div>
+      </article>
+      {% else %}
+      <article class="panel empty-library"><h3>No notices yet</h3><p>Published notices will appear here.</p></article>
+      {% endfor %}
+    </div>
+  </section>
+</main>
+{% endblock %}
