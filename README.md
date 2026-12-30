@@ -110,7 +110,7 @@ Do not expose the Access Code, Admin password, SECRET_KEY or database URL in pub
 
 ## Backups
 
-With SQLite on a Railway volume, the app can back up the database to Google Drive every 10 days at 2:00 AM IST, encrypted. Setup and restore steps: [docs/BACKUP.md](docs/BACKUP.md).
+With SQLite on a Railway volume, successful database changes trigger encrypted Google Drive backups automatically. Learning Library files stored in Cloudflare R2 are also mirrored to Drive so they can be restored. Setup and restore steps: [docs/BACKUP.md](docs/BACKUP.md).
 
 ## Schema changes
 
