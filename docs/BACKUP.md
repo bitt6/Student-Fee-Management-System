@@ -1,19 +1,24 @@
 # Encrypted Google Drive backups
 
-The web service backs up its SQLite database every 10 days at 2:00 AM IST. The next 10-day slot is measured from the last successful backup slot; missed slots are caught up when the service wakes:
+The web service now creates a Google Drive backup after every successful database write made by the application. SQLAlchemy detects committed inserts, updates and deletes automatically, so student additions/edits, fee and payment changes, routine changes, library topics and other saved admin data are covered without adding backup calls to each route. A 3-second debounce combines rapid consecutive writes into one snapshot. A durable marker on the Railway volume lets the worker retry after a restart or upload failure.
 
-1. Copies the database with SQLite's online backup API (safe while the app is in use). The original is only read.
-2. Checks the copy (`integrity_check`, foreign keys, required tables).
-3. Encrypts it with AES-256-GCM.
-4. Uploads it with rclone, downloads it again and compares SHA-256 checksums.
-5. Only then removes old backups, keeping the newest 30 backup dates (about 300 days at this schedule).
+Each backup:
+
+1. Copies the SQLite database with the online backup API (safe while the app is in use).
+2. Checks the copy (`integrity_check`, foreign keys and required tables).
+3. Mirrors every active Learning Library object from Cloudflare R2 to Google Drive, encrypting each file with AES-256-GCM. Existing archived files are not uploaded again.
+4. Encrypts the database snapshot with AES-256-GCM.
+5. Uploads the database snapshot with rclone, downloads it again and compares SHA-256 checksums.
+6. Keeps the newest backup point from each of the last 300 dates (roughly 10 months). Multiple edits on the same date leave that date's latest snapshot.
 
 A failed run is attempted 4 times (waiting 30 s, 2 min and 5 min), then again an hour later. A lock file stops two backups or restores from running at once. A database with no admin, students or fees is never uploaded.
 
 **Limits**
 
-- Railway's Free plan puts idle services to sleep, so exactly 2:00 cannot be guaranteed. The GitHub workflow in step 5 wakes the service daily just after 2:00; the app itself uploads only when its 10-day interval is due. If a due slot is missed, it catches up the next time the app is awake. GitHub may start scheduled jobs late.
-- Nothing sends you an alert when a backup fails. Check `status` (step 6) from time to time.
+- The backup runs after a successful database commit, not at a scheduled hour. The web service and its worker must be running long enough to finish the upload; a durable pending marker is retried after restarts.
+- Nothing sends you an alert when a backup fails. Check `status` and Railway logs from time to time.
+- Encrypted copies of Learning Library files are append-only in Drive so a deleted R2 file can still be restored. This asset archive can grow as lectures/PDFs are uploaded; it is not automatically pruned.
+- Older backups created before this event-driven change contain database snapshots only. The first successful new backup mirrors all Learning Library files that are still present in R2.
 - The database must be on a Railway volume. Without one, data is lost on every redeploy.
 
 ## 1. Attach the volume
@@ -87,15 +92,15 @@ Enable backups in one environment only. A second environment using the same fold
 
 `railpack.json` installs rclone during the build, and `gunicorn.conf.py` starts the scheduler with the web server. The start command does not change.
 
-## 5. Wake the app daily for the 10-day scheduler
+## 5. Event-driven operation
 
-The workflow file `.github/workflows/backup-wake.yml` is already on `main`. GitHub Actions requests the app's health endpoint daily at 02:02 IST. It uses the current Railway public URL directly, so no GitHub secret or repository variable is required. The Flask scheduler uploads only when its 10-day interval is due.
+No GitHub wake-up workflow or time-based backup schedule is required. After a successful database commit, the application writes a pending marker to the Railway volume. The worker sees it, waits 3 seconds to combine rapid updates, then backs up the database and any R2 learning files referenced by that database.
 
-The workflow also supports `workflow_dispatch`, so it can be started manually from the Actions tab. GitHub runs scheduled workflows from the default branch only, and disables them in a public repository after 60 days without repository activity; re-enable it on the **Actions** tab.
+The worker retries failed uploads and retains the pending marker until a backup succeeds. The app must have `BACKUP_ENABLED=true`, the OAuth token, the encryption key and R2 credentials configured. A missing/expired Drive token prevents both the database and R2 asset backup from being marked successful.
 
 ## 6. Check that it works
 
-For a manual run or restore drill, an operator can use [`railway ssh`](https://docs.railway.com/cli/ssh). This terminal step is optional for normal scheduled backups; the running app automatically checks the uploaded file by downloading it again and comparing SHA-256 checksums.
+For a manual run or restore drill, an operator can use [`railway ssh`](https://docs.railway.com/cli/ssh). Normal backups are triggered automatically after committed application changes. The database upload is downloaded again and compared by SHA-256; R2 learning files are encrypted and transferred as separate objects.
 
 ```bash
 cd /app
@@ -106,7 +111,7 @@ cd /app
 rm /tmp/check.db
 ```
 
-Run the test restore after setup and then every few months. Logs appear in Railway's deploy logs (lines containing `[backup]`) and in `/app/instance/backups/backup.log`.
+Run the test restore after setup. A restore into the live database also restores every Learning Library object referenced by that snapshot to R2; it requires working R2 credentials. A restore using `--target /tmp/check.db` checks only the database snapshot and does not change R2. Logs appear in Railway deploy logs (lines containing `[backup]`) and `/app/instance/backups/backup.log`.
 
 `run` exits with `0` on success, `2` if there was nothing to back up and `1` on failure.
 
