@@ -183,7 +183,7 @@ td{padding:13px 10px;border-bottom:1px solid #e5ddcf;white-space:nowrap}
 .table-actions a{font:9px "DM Mono",monospace;text-decoration:underline;text-underline-offset:3px}
 .status-pill{display:inline-block;padding:5px 8px;border:1px solid var(--line);font:8px "DM Mono",monospace;letter-spacing:.04em}
 .status-active,.status-paid{background:#e2e8d6}.status-inactive{background:#eee8df;color:#777066}
-.status-unpaid{background:#f7d9d2}.status-not-started{background:#eee8df;color:#777066}
+.status-unpaid{background:#f7d9d2}.status-partial{background:#f3e5b8;color:#5f4a10}.status-not-started{background:#eee8df;color:#777066}
 .empty-table{text-align:center;color:#82786c;padding:30px}
 .fees-list{display:grid;gap:10px}
 .fee-row-card{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px;align-items:center;padding:14px;border:2px solid var(--line);background:var(--white);box-shadow:2px 2px 0 var(--ink)}
@@ -191,7 +191,7 @@ td{padding:13px 10px;border-bottom:1px solid #e5ddcf;white-space:nowrap}
 .month-index{width:32px;height:32px;display:grid;place-items:center;border:1.5px solid var(--line);background:#f0e5d4;font:10px "DM Mono",monospace}
 .fee-month-title h2{margin:0;font:600 15px "Space Grotesk",sans-serif}
 .fee-month-title small{color:#82786c;font:9px "DM Mono",monospace}
-.fee-edit-form{display:grid;grid-template-columns:1fr 1fr 1fr 1.2fr auto;gap:9px;align-items:end}
+.fee-edit-form{display:grid;grid-template-columns:.9fr 1fr 1fr 1fr 1.2fr auto;gap:9px;align-items:end}
 .fee-edit-form label{display:grid;gap:5px;margin:0}
 .fee-edit-form input,.fee-edit-form select{min-height:36px;padding:7px 8px;font-size:11px}
 .student-page{min-height:100vh}
@@ -204,10 +204,10 @@ td{padding:13px 10px;border-bottom:1px solid #e5ddcf;white-space:nowrap}
 .student-month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .student-month-card{min-height:125px;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:13px;border:2px solid var(--line);background:var(--white);box-shadow:2px 2px 0 var(--ink)}
 .student-month-card h3{margin:0;font:600 15px "Space Grotesk",sans-serif}
-.student-month-card small{color:#82786c;font-size:9px}
+.student-month-card small{color:#82786c;font-size:9px}.fee-totals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 18px}.fee-totals article{display:grid;gap:9px;padding:13px;border:2px solid var(--line);background:var(--white);box-shadow:2px 2px 0 var(--ink)}.fee-totals span{font:9px 'DM Mono',monospace;color:#746b60}.fee-totals strong{font:600 19px 'Space Grotesk',sans-serif}
 @media(max-width:1000px){.fee-row-card{grid-template-columns:1fr}.fee-edit-form{grid-template-columns:repeat(2,1fr)}.fee-edit-form button{grid-column:1/-1}}
 @media(max-width:650px){
-  .public-shell,.auth-shell,.form-page,.student-page{width:calc(100% - 30px)}
+  .fee-totals{grid-template-columns:1fr}.public-shell,.auth-shell,.form-page,.student-page{width:calc(100% - 30px)}
   .public-top{padding:16px 0}.mono-note{font-size:7px}
   .public-hero{padding:60px 0 48px}.public-hero h1{font-size:clamp(43px,12vw,65px)}
   .public-subject-grid{grid-template-columns:1fr}.public-subject{min-height:90px}

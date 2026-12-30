@@ -29,13 +29,13 @@
     <section class="stats-grid">
       <article class="stat-card stat-card-red"><div class="stat-heading"><span>TOTAL STUDENTS</span><span>♧</span></div><strong class="stat-value">{{ total_students }}</strong><p>All student records</p></article>
       <article class="stat-card"><div class="stat-heading"><span>ACTIVE STUDENTS</span><span>✓</span></div><strong class="stat-value">{{ active_students }}</strong><p>Currently active</p></article>
-      <article class="stat-card"><div class="stat-heading"><span>PAID · {{ month_name|upper }}</span><span>₹</span></div><strong class="stat-value">{{ paid_count }}</strong><p>Payments recorded</p></article>
-      <article class="stat-card"><div class="stat-heading"><span>UNPAID · {{ month_name|upper }}</span><span>!</span></div><strong class="stat-value">{{ unpaid_count }}</strong><p>Marked unpaid by admin</p></article>
+      <article class="stat-card"><div class="stat-heading"><span>PAID · {{ month_name|upper }}</span><span>₹</span></div><strong class="stat-value">{{ paid_count }}</strong><p>Fully paid this month</p></article>
+      <article class="stat-card"><div class="stat-heading"><span>UNPAID · {{ month_name|upper }}</span><span>!</span></div><strong class="stat-value">{{ unpaid_count }}</strong><p>Nothing received yet</p></article>
     </section>
     <section class="panel admin-summary">
       <div class="panel-heading"><div><p class="eyebrow">COLLECTION</p><h2>Fees collected this month</h2></div><span class="panel-index">01</span></div>
       <strong class="money-total">₹{{ "%.2f"|format(collected|float) }}</strong>
-      <p class="form-help">Only payments marked as Paid are included.</p>
+      <p class="form-help">Includes full and partial payments. {{ partial_count }} student(s) have paid partially this month.</p>
     </section>
     <section class="section-block">
       <div class="section-title-row"><div><p class="eyebrow">MANAGE RECORDS</p><h2>Quick actions</h2></div></div>

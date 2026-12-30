@@ -4,16 +4,22 @@
 <main class="student-page">
   <header class="student-top"><a class="symbol-mark" href="{{ url_for('main.home') }}">✳</a><form method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="brutal-button compact-button" type="submit">SIGN OUT ↗</button></form></header>
   <section class="student-welcome"><p class="eyebrow">YOUR PERSONAL SPACE · {{ year }}</p><h1>HELLO,<br><span>{{ student.full_name }}.</span></h1><p class="welcome-description">LEARN. IMPROVE. REPEAT.</p></section>
-  <section class="student-profile-card"><div><span class="eyebrow">STUDENT ID</span><strong>{{ student.student_code }}</strong></div><div><span class="eyebrow">MONTHLY FEE</span><strong>₹{{ "%.2f"|format(student.monthly_fee|float) }}</strong></div></section>
+  <section class="student-profile-card"><div><span class="eyebrow">STUDENT ID</span><strong>{{ student.student_code }}</strong></div><div><span class="eyebrow">DEFAULT MONTHLY FEE</span><strong>₹{{ "%.2f"|format(student.monthly_fee|float) }}</strong></div></section>
   <section class="section-block"><div class="section-title-row"><div><p class="eyebrow">YOUR RECORDS</p><h2>Payment history</h2></div><span class="section-aside">{{ year }}</span></div>
     <div class="student-month-grid">
       {% for month_index in range(1, 13) %}
         {% set record = records.get(month_index) %}
-        {% set status = record.status if record else 'not_started' %}
+        {% set status = record.display_status if record else 'not_started' %}
+        {% set due_amount = record.amount if record else student.monthly_fee %}
+        {% set paid_amount = record.paid_amount if record else 0 %}
+        {% set balance_amount = record.balance_amount if record else due_amount %}
         <article class="student-month-card">
           <span class="month-index">{{ "%02d"|format(month_index) }}</span><h3>{{ months[month_index - 1] }}</h3>
-          <span class="status-pill {{ 'status-paid' if status == 'paid' else 'status-unpaid' if status == 'unpaid' else 'status-not-started' }}">{{ 'PAID' if status == 'paid' else 'UNPAID' if status == 'unpaid' else '—' }}</span>
-          {% if record and record.status == 'paid' %}<small>Paid {{ record.paid_on.strftime('%d %b %Y') if record.paid_on else '' }}</small>{% elif record and record.status == 'unpaid' %}<small>Fee not recorded as paid</small>{% else %}<small>Not started</small>{% endif %}
+          <span class="status-pill {{ 'status-paid' if status == 'paid' else 'status-partial' if status == 'partial' else 'status-unpaid' if status == 'unpaid' else 'status-not-started' }}">{{ status|upper|replace('_', ' ') }}</span>
+          <small>Due ₹{{ "%.2f"|format(due_amount|float) }}</small>
+          <small>Paid ₹{{ "%.2f"|format(paid_amount|float) }}</small>
+          <small>Balance ₹{{ "%.2f"|format(balance_amount|float) }}</small>
+          {% if record and record.paid_on %}<small>Last payment {{ record.paid_on.strftime('%d %b %Y') }}</small>{% endif %}
         </article>
       {% endfor %}
     </div>

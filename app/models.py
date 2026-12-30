@@ -1,5 +1,6 @@
 """Database models for administrators, students, and monthly fee records."""
 from datetime import date, datetime, timezone
+from decimal import Decimal
 
 from flask_login import UserMixin
 from sqlalchemy import CheckConstraint, UniqueConstraint
@@ -77,6 +78,7 @@ class FeeRecord(db.Model):
             name="ck_fee_status",
         ),
         CheckConstraint("amount >= 0", name="ck_fee_amount_nonnegative"),
+        CheckConstraint("paid_amount >= 0", name="ck_fee_paid_amount_nonnegative"),
     )
 
     id = db.Column(db.Integer, primary_key=True)
@@ -86,7 +88,13 @@ class FeeRecord(db.Model):
     )
     academic_year = db.Column(db.Integer, nullable=False, index=True)
     month_number = db.Column(db.Integer, nullable=False)
+    # amount is the fee due for this student and month; it is a historical snapshot.
     amount = db.Column(db.Numeric(10, 2), nullable=False, default=0)
+    # paid_amount is stored separately so part-payments do not overwrite the fee due.
+    paid_amount = db.Column(
+        db.Numeric(10, 2), nullable=False, default=Decimal("0.00"),
+        server_default="0.00",
+    )
     status = db.Column(db.String(20), nullable=False, default="not_started")
     paid_on = db.Column(db.Date, nullable=True)
     note = db.Column(db.String(250), nullable=True)
@@ -97,10 +105,26 @@ class FeeRecord(db.Model):
 
     student = db.relationship("Student", back_populates="payments")
 
+    @property
+    def balance_amount(self):
+        return max(Decimal(self.amount or 0) - Decimal(self.paid_amount or 0), Decimal("0.00"))
+
+    @property
+    def display_status(self):
+        due = Decimal(self.amount or 0)
+        paid = Decimal(self.paid_amount or 0)
+        if paid > 0 and due > 0 and paid < due:
+            return "partial"
+        if due > 0 and paid >= due:
+            return "paid"
+        return self.status
+
     def mark_paid(self, amount=None, paid_on=None):
         self.status = "paid"
         if amount is not None:
-            self.amount = amount
+            self.paid_amount = amount
+        else:
+            self.paid_amount = self.amount
         self.paid_on = paid_on or date.today()
 
     def __repr__(self):
