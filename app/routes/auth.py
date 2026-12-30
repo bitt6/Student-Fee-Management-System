@@ -1,4 +1,5 @@
 """Administrator and student sign-in plus one-time first-admin setup."""
+import hashlib
 import hmac
 import os
 from threading import Lock
@@ -6,11 +7,41 @@ from threading import Lock
 from flask import Blueprint, abort, flash, make_response, redirect, render_template, request, url_for
 from flask_login import current_user, login_user, logout_user
 
-from ..extensions import db, limiter
+from ..extensions import client_ip_for_rate_limit, db, limiter
 from ..models import AdminUser, Student
 
 auth_bp = Blueprint("auth", __name__)
 _admin_setup_lock = Lock()
+
+
+def login_rate_limit_key():
+    """Return a privacy-preserving key for the account being authenticated."""
+    if request.path.endswith("/student/login"):
+        account_type = "student"
+        identity = request.form.get("student_code", "").strip().upper()
+    else:
+        account_type = "admin"
+        identity = request.form.get("username", "").strip().casefold()
+
+    if not identity:
+        identity = f"missing:{client_ip_for_rate_limit()}"
+    digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()
+    return f"{account_type}:{digest}"
+
+
+@auth_bp.errorhandler(429)
+def handle_auth_rate_limit(_error):
+    """Keep the login UI usable when a sign-in attempt limit is reached."""
+    flash("Too many login attempts. Please wait a little before trying again.", "warning")
+    if request.path.endswith("/student/login"):
+        endpoint = "auth.student_login"
+    elif request.path.endswith("/admin/login"):
+        endpoint = "auth.admin_login"
+    elif request.path.endswith("/admin/setup"):
+        endpoint = "auth.first_admin_setup"
+    else:
+        endpoint = "auth.login_choice"
+    return redirect(url_for(endpoint), code=303)
 
 
 @auth_bp.get("/login")
@@ -73,7 +104,8 @@ def first_admin_setup():
 
 
 @auth_bp.route("/admin/login", methods=["GET", "POST"])
-@limiter.limit("5 per 15 minutes")
+@limiter.limit("100 per 15 minutes", key_func=client_ip_for_rate_limit, methods=["POST"])
+@limiter.limit("10 per 15 minutes", key_func=login_rate_limit_key, methods=["POST"])
 def admin_login():
     if current_user.is_authenticated:
         if current_user.account_type == "admin":
@@ -92,7 +124,8 @@ def admin_login():
 
 
 @auth_bp.route("/student/login", methods=["GET", "POST"])
-@limiter.limit("5 per 15 minutes")
+@limiter.limit("100 per 15 minutes", key_func=client_ip_for_rate_limit, methods=["POST"])
+@limiter.limit("10 per 15 minutes", key_func=login_rate_limit_key, methods=["POST"])
 def student_login():
     if current_user.is_authenticated:
         if current_user.account_type == "student":
