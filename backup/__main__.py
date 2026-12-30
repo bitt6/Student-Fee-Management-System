@@ -15,7 +15,7 @@ def main(argv=None) -> int:
     commands.add_parser("run", help="back up now")
     commands.add_parser("list", help="list backups on Google Drive")
     commands.add_parser("status", help="show the last success and failure")
-    commands.add_parser("schedule", help="run daily (started by gunicorn.conf.py)")
+    commands.add_parser("schedule", help="run every 10 days (started by gunicorn.conf.py)")
     restore = commands.add_parser("restore", help="restore a backup")
     restore.add_argument("name", nargs="?", default="latest", help="file name from `list`")
     restore.add_argument("--replace", action="store_true", help="overwrite a database that has data")
