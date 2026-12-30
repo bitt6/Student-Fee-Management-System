@@ -28,7 +28,7 @@ The frontend and backend are served by the same Flask application. Student and p
 ## Current features
 
 - Separate Admin and Student sign-in
-- Admin account creation through a server-side CLI command
+- Admin account creation through a server-side CLI command or a one-time token-protected browser setup on a fresh hosted database
 - Student records: create, search, edit and deactivate
 - Student sign-in using Student ID plus a private Access Code
 - Access Codes and Admin passwords are stored as one-way password hashes
