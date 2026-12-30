@@ -179,7 +179,7 @@ def copy_database(source: Path, destination: Path) -> None:
 
 
 def remote_path(name: str = "") -> str:
-    remote = os.getenv("BACKUP_REMOTE", "gdrive:student-fee-backups").rstrip("/")
+    remote = os.getenv("BACKUP_REMOTE", "gdrive:Student-Fee-Backups-Automatic").rstrip("/")
     return f"{remote}/{name}" if name else remote
 
 
