@@ -11,10 +11,7 @@ permissions: {}
 
 jobs:
   wake:
-    if: vars.APP_URL != ''
     runs-on: ubuntu-latest
     steps:
       - name: Request the health endpoint
-        env:
-          APP_URL: ${{ vars.APP_URL }}
-        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 "${APP_URL}/api/health"
+        run: curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 20 "https://web-production-bd8bfb30.up.railway.app/api/health"
