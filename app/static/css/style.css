@@ -476,3 +476,55 @@ td{padding:15px 12px}
  .pdf-viewer-wrap{min-height:360px;height:68vh}
  .resource-detail-heading h1{font-size:37px}
 }
+
+
+/* Weekly class routine */
+.admin-routine-page{padding-top:24px}
+.routine-editor-grid,.routine-week-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.routine-day-card,.routine-week-card{min-width:0;padding:18px;border:2px solid var(--line);border-radius:5px;background:var(--white);box-shadow:var(--shadow-small);transition:transform .18s ease,box-shadow .18s ease}
+.routine-day-card:hover,.routine-week-card:hover{transform:translateY(-2px);box-shadow:5px 5px 0 var(--ink)}
+.routine-day-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #dfd5c7}
+.routine-day-head h2{margin:0;font:600 22px "Space Grotesk",sans-serif;letter-spacing:-.04em}
+.routine-day-head span{font:9px "DM Mono",monospace;color:#82786c}
+.routine-subject-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.routine-subject-choice{display:flex;align-items:center;gap:6px;min-width:0;padding:8px 6px;border:1px solid #b9ad9b;background:#f8f3e9;font-size:10px;cursor:pointer}
+.routine-subject-choice input{accent-color:var(--red);width:15px;height:15px;flex:0 0 auto}
+.routine-time-fields{display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px;padding-top:12px;border-top:1px dashed #d9cfbf}
+.routine-time-fields label{display:grid;gap:5px;font:8px "DM Mono",monospace;color:#746b60}
+.routine-time-fields input{width:100%;min-height:38px;padding:7px;border:1.5px solid #b9ad9b;background:#fffdf8;font:12px "DM Sans",sans-serif;color:var(--ink)}
+.routine-save-row{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-top:20px;padding:16px;border:2px solid var(--line);background:#e9dfcf}
+.routine-save-row p{margin:0;color:#766d62;font-size:11px;line-height:1.5}
+.routine-week-card{background:#fffdf8}
+.routine-week-card.is-empty{background:#f0e9dd;border-style:dashed}
+.routine-week-title{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+.routine-week-title h2{margin:0;font:600 21px "Space Grotesk",sans-serif}
+.routine-week-title span{font:9px "DM Mono",monospace;color:#82786c}
+.routine-slot{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e5dccf}
+.routine-slot strong{font:600 13px "DM Sans",sans-serif}
+.routine-slot time{white-space:nowrap;font:10px "DM Mono",monospace;color:#786f63}
+.routine-empty-note{margin:0;color:#918777;font-size:11px}
+.routine-student-heading{padding:25px 0 10px}
+.routine-student-heading h1{margin:0;font:700 clamp(44px,8vw,72px)/.95 "Space Grotesk",sans-serif;letter-spacing:-.06em}
+.routine-student-heading h1 span{color:var(--red)}
+.routine-mini-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;margin-top:18px}
+.routine-mini-day{min-width:0;min-height:92px;padding:10px;border:1.5px solid var(--line);background:#f8f3e9}
+.routine-mini-day>strong{display:block;margin-bottom:8px;font:9px "DM Mono",monospace;color:var(--red)}
+.routine-mini-day>small{font-size:9px;color:#948a7b}
+.routine-mini-slot{display:grid;gap:3px;margin-top:6px}
+.routine-mini-slot b{font-size:9px;line-height:1.2;overflow-wrap:anywhere}
+.routine-mini-slot span{font:8px "DM Mono",monospace;color:#82786c}
+.weekly-routine-preview{margin:22px 0}
+.student-cta-actions{display:flex;flex-wrap:wrap;gap:9px}
+.coming-soon-card{background:#f1eade;border-style:dashed}
+.coming-soon-card h2{margin-top:22px}
+@media(max-width:900px){.routine-mini-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){
+ .routine-editor-grid,.routine-week-grid{grid-template-columns:1fr;gap:12px}
+ .routine-day-card,.routine-week-card{padding:15px;box-shadow:3px 3px 0 var(--ink)}
+ .routine-subject-options{grid-template-columns:1fr 1fr 1fr}
+ .routine-save-row{align-items:flex-start;flex-direction:column}
+ .routine-save-row .brutal-button{width:100%}
+ .routine-mini-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .student-cta-actions{width:100%;display:grid}
+ .student-cta-actions .brutal-button{width:100%}
+}
