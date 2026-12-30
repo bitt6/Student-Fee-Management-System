@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.extensions import db
-from app.models import AdminUser, FeeRecord, LearningResource, RoutineSlot, Student
+from app.models import AdminUser, FeeRecord, LearningResource, LearningTopic, RoutineSlot, Student
 
 
 def make_admin(app):
@@ -28,6 +28,12 @@ def test_public_pages_and_health_endpoint(client):
     assert b"LEARN. IMPROVE." in response.data
     assert b"Physical Science" in response.data
     assert b"Life Science" in response.data
+    assert b"CLASS ROUTINE" in response.data
+    assert b"/subjects/math" in response.data
+    assert b'href="/routine"' in response.data
+    script = client.get("/static/js/main.js")
+    assert script.status_code == 200
+    assert b"[data-reveal]" in script.data
 
     response = client.get("/api/health")
     assert response.status_code == 200
@@ -374,6 +380,19 @@ def test_learning_library_is_separate_for_admin_and_student(app, client, monkeyp
     assert b"Learning Library" in page.data
     assert b"Cloud storage is not connected yet" in page.data
 
+    created_topic = client.post(
+        "/admin/library/topics",
+        data={
+            "subject": "physical_science",
+            "title": "Newton's Laws",
+            "description": "Class 10 motion and force",
+        },
+        follow_redirects=False,
+    )
+    assert created_topic.status_code == 302
+    with app.app_context():
+        topic_id = LearningTopic.query.filter_by(title="Newton's Laws").one().id
+
     class FakeR2:
         def generate_presigned_url(self, operation, Params, ExpiresIn):
             if operation == "put_object":
@@ -396,6 +415,7 @@ def test_learning_library_is_separate_for_admin_and_student(app, client, monkeyp
             "filename": "newton-laws.pdf",
             "file_size": 1024,
             "subject": "physical_science",
+            "topic_id": topic_id,
             "resource_type": "pdf",
         },
     )
@@ -410,6 +430,7 @@ def test_learning_library_is_separate_for_admin_and_student(app, client, monkeyp
             "title": "Newton's Laws",
             "description": "Class 10 Physical Science chapter notes.",
             "subject": "physical_science",
+            "topic_id": topic_id,
             "resource_type": "pdf",
             "original_filename": "newton-laws.pdf",
             "object_key": upload_data["object_key"],
@@ -443,6 +464,11 @@ def test_learning_library_is_separate_for_admin_and_student(app, client, monkeyp
     assert library_page.status_code == 200
     assert b"Newton&#39;s Laws" in library_page.data or b"Newton's Laws" in library_page.data
     assert b"Physical Science" in library_page.data
+    assert b"Newton&#39;s Laws" in library_page.data or b"Newton's Laws" in library_page.data
+    topic_page = client.get(f"/student/library/topic/{topic_id}")
+    assert topic_page.status_code == 200
+    assert b"PDFs" in topic_page.data
+    assert b"Newton&#39;s Laws" in topic_page.data or b"Newton's Laws" in topic_page.data
 
     # Private file URLs are minted only after the signed-in student requests a resource.
     monkeypatch.setattr("app.routes.student.get_r2_client", lambda: fake_r2)
@@ -458,12 +484,20 @@ def test_learning_library_is_separate_for_admin_and_student(app, client, monkeyp
 def test_learning_library_rejects_unsupported_file_types(app, client):
     make_admin(app)
     login_admin(client)
+    topic_response = client.post(
+        "/admin/library/topics",
+        data={"subject": "math", "title": "Algebra"},
+    )
+    assert topic_response.status_code == 302
+    with app.app_context():
+        topic_id = LearningTopic.query.filter_by(title="Algebra").one().id
     response = client.post(
         "/admin/library/upload-url",
         json={
             "filename": "not-a-pdf.docx",
             "file_size": 2048,
             "subject": "math",
+            "topic_id": topic_id,
             "resource_type": "suggestion",
         },
     )
@@ -479,18 +513,19 @@ def test_admin_can_publish_weekly_routine_and_student_can_view_it(app, client):
     response = client.get("/admin/routine")
     assert response.status_code == 200
     assert b"Monday" in response.data and b"Sunday" in response.data
+    assert b"start_period_0_math" in response.data and b">AM</option>" in response.data
 
     saved = client.post(
         "/admin/routine",
         data={
             "subjects_0": ["math", "physical_science"],
-            "start_0_math": "16:00",
-            "end_0_math": "17:00",
-            "start_0_physical_science": "17:15",
-            "end_0_physical_science": "18:15",
+            "start_hour_0_math": "04", "start_minute_0_math": "00", "start_period_0_math": "PM",
+            "end_hour_0_math": "05", "end_minute_0_math": "00", "end_period_0_math": "PM",
+            "start_hour_0_physical_science": "05", "start_minute_0_physical_science": "15", "start_period_0_physical_science": "PM",
+            "end_hour_0_physical_science": "06", "end_minute_0_physical_science": "15", "end_period_0_physical_science": "PM",
             "subjects_3": ["life_science"],
-            "start_3_life_science": "18:30",
-            "end_3_life_science": "19:15",
+            "start_hour_3_life_science": "06", "start_minute_3_life_science": "30", "start_period_3_life_science": "PM",
+            "end_hour_3_life_science": "07", "end_minute_3_life_science": "15", "end_period_3_life_science": "PM",
         },
         follow_redirects=False,
     )
@@ -516,13 +551,14 @@ def test_admin_can_publish_weekly_routine_and_student_can_view_it(app, client):
     assert dashboard.status_code == 200
     assert b"Class routine" in dashboard.data
     assert b"Physical Science" in dashboard.data
-    assert b"16:00" in dashboard.data
+    assert b"4:00 PM" in dashboard.data
 
     routine_page = client.get("/student/routine")
     assert routine_page.status_code == 200
     assert b"Monday" in routine_page.data
     assert b"Thursday" in routine_page.data
     assert b"Life Science" in routine_page.data
+    assert b"7:15 PM" in routine_page.data
     assert client.get("/admin/routine").status_code == 403
 
 
@@ -531,7 +567,11 @@ def test_admin_routine_rejects_invalid_times_without_overwriting_existing(app, c
     login_admin(client)
     original = client.post(
         "/admin/routine",
-        data={"subjects_0": ["math"], "start_0_math": "16:00", "end_0_math": "17:00"},
+        data={
+            "subjects_0": ["math"],
+            "start_hour_0_math": "04", "start_minute_0_math": "00", "start_period_0_math": "PM",
+            "end_hour_0_math": "05", "end_minute_0_math": "00", "end_period_0_math": "PM",
+        },
     )
     assert original.status_code == 302
     with app.app_context():
@@ -539,7 +579,11 @@ def test_admin_routine_rejects_invalid_times_without_overwriting_existing(app, c
 
     invalid = client.post(
         "/admin/routine",
-        data={"subjects_1": ["math"], "start_1_math": "18:00", "end_1_math": "17:00"},
+        data={
+            "subjects_1": ["math"],
+            "start_hour_1_math": "06", "start_minute_1_math": "00", "start_period_1_math": "PM",
+            "end_hour_1_math": "05", "end_minute_1_math": "00", "end_period_1_math": "PM",
+        },
         follow_redirects=False,
     )
     assert invalid.status_code == 200

@@ -10,7 +10,7 @@ from sqlalchemy import func, or_
 from werkzeug.utils import secure_filename
 
 from ..extensions import db
-from ..models import FeeRecord, LearningResource, RoutineSlot, Student
+from ..models import FeeRecord, LearningResource, LearningTopic, RoutineSlot, Student
 from ..storage import StorageNotConfigured, get_r2_bucket, get_r2_client, r2_is_configured
 
 admin_bp = Blueprint("admin", __name__)
@@ -71,6 +71,28 @@ def dashboard():
     )
 
 
+def routine_time_from_form(weekday, subject, edge):
+    hour = request.form.get(f"{edge}_hour_{weekday}_{subject}", "").strip()
+    minute = request.form.get(f"{edge}_minute_{weekday}_{subject}", "").strip()
+    period = request.form.get(f"{edge}_period_{weekday}_{subject}", "").strip().upper()
+    if hour not in {f"{value:02d}" for value in range(1, 13)}:
+        raise ValueError("Choose an hour from 1 to 12.")
+    if minute not in {f"{value:02d}" for value in range(0, 60, 5)}:
+        raise ValueError("Choose a valid minute.")
+    if period not in {"AM", "PM"}:
+        raise ValueError("Choose AM or PM.")
+    return datetime.strptime(f"{hour}:{minute} {period}", "%I:%M %p").strftime("%H:%M")
+
+
+def routine_time_parts(value):
+    parsed = datetime.strptime(value, "%H:%M")
+    return {
+        "hour": parsed.strftime("%I"),
+        "minute": parsed.strftime("%M"),
+        "period": parsed.strftime("%p"),
+    }
+
+
 @admin_bp.route("/routine", methods=["GET", "POST"])
 @admin_required
 def routine():
@@ -84,15 +106,13 @@ def routine():
                 error_message = "Choose only the three listed subjects."
                 break
             for subject in selected:
-                start_time = request.form.get(f"start_{weekday}_{subject}", "").strip()
-                end_time = request.form.get(f"end_{weekday}_{subject}", "").strip()
                 try:
-                    start_value = datetime.strptime(start_time, "%H:%M")
-                    end_value = datetime.strptime(end_time, "%H:%M")
+                    start_time = routine_time_from_form(weekday, subject, "start")
+                    end_time = routine_time_from_form(weekday, subject, "end")
                 except ValueError:
-                    error_message = f"Choose a valid start and end time for {day['name']} · {ROUTINE_SUBJECTS[subject]}."
+                    error_message = f"Choose a valid hour, minute and AM/PM for {day['name']} · {ROUTINE_SUBJECTS[subject]}."
                     break
-                if end_value <= start_value:
+                if datetime.strptime(end_time, "%H:%M") <= datetime.strptime(start_time, "%H:%M"):
                     error_message = f"End time must be later than start time for {day['name']} · {ROUTINE_SUBJECTS[subject]}."
                     break
                 new_slots.append(RoutineSlot(
@@ -115,11 +135,17 @@ def routine():
         RoutineSlot.weekday.asc(), RoutineSlot.start_time.asc()
     ).all()
     schedule = {day["index"]: [] for day in ROUTINE_WEEKDAYS}
+    time_values = {}
     for slot in existing:
         schedule[slot.weekday].append(slot)
+        key = f"{slot.weekday}-{slot.subject}"
+        time_values[key] = {
+            "start": routine_time_parts(slot.start_time),
+            "end": routine_time_parts(slot.end_time),
+        }
     return render_template(
         "admin/routine.html", weekdays=ROUTINE_WEEKDAYS,
-        subjects=ROUTINE_SUBJECTS, schedule=schedule,
+        subjects=ROUTINE_SUBJECTS, schedule=schedule, time_values=time_values,
     )
 
 
@@ -458,6 +484,31 @@ def _valid_library_upload(filename, resource_type, file_size):
     return safe_name, LIBRARY_EXTENSIONS[extension], None
 
 
+@admin_bp.post("/library/topics")
+@admin_required
+def create_library_topic():
+    subject = request.form.get("subject", "").strip()
+    title = request.form.get("title", "").strip()
+    description = request.form.get("description", "").strip()
+    if subject not in LIBRARY_SUBJECTS:
+        flash("Choose a valid subject for this topic.", "error")
+    elif not title or len(title) > 160:
+        flash("Topic name must contain 1–160 characters.", "error")
+    elif len(description) > 1000:
+        flash("Topic description must be 1,000 characters or fewer.", "error")
+    elif LearningTopic.query.filter_by(subject=subject, title=title).first():
+        flash("This topic already exists in the selected subject.", "warning")
+    else:
+        db.session.add(LearningTopic(
+            subject=subject, title=title, description=description,
+            sort_order=LearningTopic.query.filter_by(subject=subject).count(),
+            is_published=True,
+        ))
+        db.session.commit()
+        flash(f"{title} topic was created. You can now add its Lectures, PDFs and Suggestions.", "success")
+    return redirect(url_for("admin.library"))
+
+
 @admin_bp.get("/library")
 @admin_required
 def library():
@@ -473,9 +524,13 @@ def library():
     else:
         type_filter = "all"
     resources = query.order_by(LearningResource.created_at.desc()).all()
+    topics = LearningTopic.query.order_by(
+        LearningTopic.subject.asc(), LearningTopic.sort_order.asc(), LearningTopic.title.asc()
+    ).all()
     return render_template(
         "admin/library.html",
         resources=resources,
+        topics=topics,
         subject_filter=subject_filter,
         type_filter=type_filter,
         subjects=LIBRARY_SUBJECTS,
@@ -495,11 +550,15 @@ def library_upload_url():
     resource_type = str(payload.get("resource_type", "")).strip()
     try:
         file_size = int(payload.get("file_size", 0))
+        topic_id = int(payload.get("topic_id", 0))
     except (TypeError, ValueError):
-        return jsonify(error="Invalid file size."), 400
+        return jsonify(error="Choose a topic and enter a valid file size."), 400
 
+    topic = db.session.get(LearningTopic, topic_id)
     if subject not in LIBRARY_SUBJECTS or resource_type not in LIBRARY_TYPES:
         return jsonify(error="Choose a valid subject and content type."), 400
+    if not topic or topic.subject != subject or not topic.is_published:
+        return jsonify(error="Choose a topic that belongs to the selected subject."), 400
     safe_name, content_type, error = _valid_library_upload(filename, resource_type, file_size)
     if error:
         return jsonify(error=error), 400
@@ -508,7 +567,7 @@ def library_upload_url():
         bucket = get_r2_bucket()
         client = get_r2_client()
         suffix = safe_name.rsplit(".", 1)[-1].lower()
-        object_key = f"learning/{subject}/{resource_type}/{uuid.uuid4().hex}.{suffix}"
+        object_key = f"learning/{subject}/{topic_id}/{resource_type}/{uuid.uuid4().hex}.{suffix}"
         upload_url = client.generate_presigned_url(
             "put_object",
             Params={
@@ -527,6 +586,7 @@ def library_upload_url():
     return jsonify(
         upload_url=upload_url,
         object_key=object_key,
+        topic_id=topic_id,
         headers={"Content-Type": content_type},
         content_type=content_type,
         max_bytes=LIBRARY_MAX_VIDEO_BYTES if resource_type == "lecture" else LIBRARY_MAX_PDF_BYTES,
@@ -540,6 +600,8 @@ def create_library_resource():
     description = request.form.get("description", "").strip()
     subject = request.form.get("subject", "").strip()
     resource_type = request.form.get("resource_type", "").strip()
+    topic_id = request.form.get("topic_id", type=int)
+    topic = db.session.get(LearningTopic, topic_id) if topic_id else None
     original_filename = request.form.get("original_filename", "").strip()
     object_key = request.form.get("object_key", "").strip()
 
@@ -552,6 +614,9 @@ def create_library_resource():
     if subject not in LIBRARY_SUBJECTS or resource_type not in LIBRARY_TYPES:
         flash("Choose a valid subject and content type.", "error")
         return redirect(url_for("admin.library"))
+    if not topic or topic.subject != subject or not topic.is_published:
+        flash("Choose a valid topic for this subject before uploading.", "error")
+        return redirect(url_for("admin.library"))
 
     safe_name, expected_type, error = _valid_library_upload(
         original_filename, resource_type, 1
@@ -559,7 +624,7 @@ def create_library_resource():
     if error:
         flash(error, "error")
         return redirect(url_for("admin.library"))
-    expected_prefix = f"learning/{subject}/{resource_type}/"
+    expected_prefix = f"learning/{subject}/{topic.id}/{resource_type}/"
     if not object_key.startswith(expected_prefix) or ".." in object_key or len(object_key) > 512:
         flash("The uploaded file reference is invalid. Please upload it again.", "error")
         return redirect(url_for("admin.library"))
@@ -589,6 +654,7 @@ def create_library_resource():
         title=title,
         description=description,
         subject=subject,
+        topic_id=topic.id,
         resource_type=resource_type,
         original_filename=safe_name,
         object_key=object_key,

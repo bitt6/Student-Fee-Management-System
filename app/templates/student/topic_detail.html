@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ topic.title }} · Learning Library{% endblock %}
+{% block content %}
+<main class="student-page learning-page">
+  <header class="student-top">
+    <a class="symbol-mark" href="{{ url_for('student.dashboard') }}">✳</a>
+    <div class="student-top-actions">
+      <a class="brutal-button compact-button" href="{{ url_for('student.learning_library', subject=topic.subject) }}">ALL TOPICS</a>
+      <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+    </div>
+  </header>
+  <section class="library-student-hero" data-reveal>
+    <p class="eyebrow">{{ subjects[topic.subject] }} · TOPIC / CHAPTER</p>
+    <h1>{{ topic.title }}<span>.</span></h1>
+    <p class="welcome-description">{{ topic.description or 'Choose Lectures, PDFs or Suggestions for this topic.' }}</p>
+  </section>
+  <section class="library-type-bar" aria-label="Choose resource type">
+    <a class="{{ 'active' if type_filter == 'all' else '' }}" href="{{ url_for('student.learning_topic_detail', topic_id=topic.id, type='all') }}">ALL MATERIAL</a>
+    <a class="{{ 'active' if type_filter == 'lecture' else '' }}" href="{{ url_for('student.learning_topic_detail', topic_id=topic.id, type='lecture') }}">LECTURES <span>{{ counts.lecture }}</span></a>
+    <a class="{{ 'active' if type_filter == 'pdf' else '' }}" href="{{ url_for('student.learning_topic_detail', topic_id=topic.id, type='pdf') }}">PDFs <span>{{ counts.pdf }}</span></a>
+    <a class="{{ 'active' if type_filter == 'suggestion' else '' }}" href="{{ url_for('student.learning_topic_detail', topic_id=topic.id, type='suggestion') }}">SUGGESTIONS <span>{{ counts.suggestion }}</span></a>
+  </section>
+  <section class="resource-list-grid student-resource-grid topic-resource-grid">
+    {% for item in resources %}
+    <article class="student-resource-card" data-reveal>
+      <div class="resource-card-top">
+        <span class="resource-kind kind-{{ item.resource_type }}">{{ resource_types[item.resource_type] }}</span>
+        <span class="resource-size">{{ item.file_size_label }}</span>
+      </div>
+      <h2>{{ item.title }}</h2>
+      {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+      <div class="resource-card-bottom">
+        <small>{{ item.original_filename }}</small>
+        <a class="brutal-button compact-button button-red" href="{{ url_for('student.learning_resource_detail', resource_id=item.id) }}">OPEN <span>↗</span></a>
+      </div>
+    </article>
+    {% else %}
+      {% if type_filter == 'all' %}
+        {% for type_key in ['lecture', 'pdf', 'suggestion'] %}
+          {% if counts[type_key] == 0 %}
+          <article class="student-resource-card coming-soon-card" data-reveal>
+            <div class="resource-card-top"><span class="resource-kind kind-{{ type_key }}">{{ resource_types[type_key] }}</span><span class="coming-tag">COMING SOON</span></div>
+            <h2>{{ 'Lecture' if type_key == 'lecture' else 'PDF' if type_key == 'pdf' else 'Suggestion' }} Coming Soon</h2>
+            <p>New materials for {{ topic.title }} will appear in this section.</p>
+          </article>
+          {% endif %}
+        {% endfor %}
+      {% else %}
+        <article class="student-resource-card coming-soon-card" data-reveal>
+          <div class="resource-card-top"><span class="resource-kind kind-{{ type_filter }}">{{ resource_types[type_filter] }}</span><span class="coming-tag">COMING SOON</span></div>
+          <h2>{{ 'Lecture' if type_filter == 'lecture' else 'PDF' if type_filter == 'pdf' else 'Suggestion' }} Coming Soon</h2>
+          <p>New materials for {{ topic.title }} will appear here.</p>
+        </article>
+      {% endif %}
+    {% endfor %}
+  </section>
+  <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>{{ topic.title|upper }} <b>✳</b></span></footer>
+</main>
+{% endblock %}

@@ -19,8 +19,36 @@
   </section>
   {% endif %}
 
+  <section class="panel topic-create-panel">
+    <div class="panel-heading"><div><p class="eyebrow">SUBJECT → TOPIC → MATERIAL</p><h2>Create a topic / chapter</h2></div><span class="panel-index">01</span></div>
+    <form method="post" action="{{ url_for('admin.create_library_topic') }}" class="library-form-grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>SUBJECT
+        <select name="subject" required>
+          <option value="math">Math</option>
+          <option value="physical_science">Physical Science</option>
+          <option value="life_science">Life Science</option>
+        </select>
+      </label>
+      <label>TOPIC / CHAPTER NAME
+        <input name="title" maxlength="160" required placeholder="e.g. Light, Electricity, Algebra">
+      </label>
+      <label class="library-field-wide">DESCRIPTION (OPTIONAL)
+        <textarea name="description" maxlength="1000" rows="2" placeholder="Short chapter details"></textarea>
+      </label>
+      <div class="library-field-wide"><button class="brutal-button button-red" type="submit">CREATE TOPIC <span>＋</span></button></div>
+    </form>
+    <div class="topic-admin-list">
+      {% for topic in topics %}
+      <article class="topic-admin-chip"><span>{{ subjects[topic.subject] }}</span><strong>{{ topic.title }}</strong><small>{{ topic.resources|length }} FILE(S)</small></article>
+      {% else %}
+      <p class="form-help">No topics yet. Create a chapter above, then add its Lecture Parts, PDFs and Suggestions below.</p>
+      {% endfor %}
+    </div>
+  </section>
+
   <section class="panel library-upload-panel">
-    <div class="panel-heading"><div><p class="eyebrow">ADD NEW MATERIAL</p><h2>Upload a resource</h2></div><span class="panel-index">01</span></div>
+    <div class="panel-heading"><div><p class="eyebrow">ADD MATERIAL INSIDE A TOPIC</p><h2>Upload a resource</h2></div><span class="panel-index">02</span></div>
     <form id="libraryResourceForm" method="post" action="{{ url_for('admin.create_library_resource') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="object_key" id="libraryObjectKey">
@@ -31,6 +59,12 @@
             <option value="math">Math</option>
             <option value="physical_science">Physical Science</option>
             <option value="life_science">Life Science</option>
+          </select>
+        </label>
+        <label>TOPIC / CHAPTER
+          <select name="topic_id" id="libraryTopic" required>
+            <option value="">Create or choose a topic first</option>
+            {% for topic in topics %}<option value="{{ topic.id }}" data-subject="{{ topic.subject }}">{{ subjects[topic.subject] }} · {{ topic.title }}</option>{% endfor %}
           </select>
         </label>
         <label>CONTENT TYPE
@@ -82,7 +116,7 @@
           <span class="resource-kind kind-{{ item.resource_type }}">{{ resource_types[item.resource_type] }}</span>
           <span class="resource-size">{{ item.file_size_label }}</span>
         </div>
-        <p class="eyebrow">{{ subjects[item.subject] }}</p>
+        <p class="eyebrow">{{ subjects[item.subject] }}{% if item.topic %} · {{ item.topic.title }}{% endif %}</p>
         <h3>{{ item.title }}</h3>
         {% if item.description %}<p>{{ item.description }}</p>{% endif %}
         <small>{{ item.original_filename }}</small>
@@ -104,6 +138,8 @@
   const form = document.getElementById("libraryResourceForm");
   if (!form) return;
   const type = document.getElementById("libraryType");
+  const subject = document.getElementById("librarySubject");
+  const topic = document.getElementById("libraryTopic");
   const file = document.getElementById("libraryFile");
   const help = document.getElementById("libraryFileHelp");
   const button = document.getElementById("librarySubmit");
@@ -113,6 +149,26 @@
   const percent = document.getElementById("libraryUploadPercent");
   const status = document.getElementById("libraryUploadStatus");
   const csrf = form.querySelector('input[name="csrf_token"]').value;
+
+  const updateTopics = () => {
+    const wantedSubject = subject.value;
+    let available = 0;
+    [...topic.options].forEach((option, index) => {
+      if (index === 0) return;
+      const visible = option.dataset.subject === wantedSubject;
+      option.hidden = !visible;
+      if (visible) available += 1;
+    });
+    const current = topic.selectedOptions[0];
+    if (!current || current.hidden) topic.value = "";
+    if (topic.options[0]) {
+      topic.options[0].textContent = available
+        ? "Choose a topic / chapter"
+        : "No topic yet — create one above";
+    }
+  };
+  subject.addEventListener("change", updateTopics);
+  updateTopics();
 
   const updateFileType = () => {
     const isLecture = type.value === "lecture";
@@ -147,7 +203,8 @@
         body: JSON.stringify({
           filename: selected.name,
           file_size: selected.size,
-          subject: document.getElementById("librarySubject").value,
+          subject: subject.value,
+          topic_id: topic.value,
           resource_type: type.value
         })
       });
