@@ -129,12 +129,12 @@ def test_corrupted_upload_is_detected(env, monkeypatch):
 
 
 @requires_rclone
-def test_only_thirty_backups_are_kept(env):
+def test_only_three_hundred_backup_dates_are_kept(env):
     tmp_path, _ = env
     drive = tmp_path / "drive"
     drive.mkdir()
-    start = datetime.now(timezone.utc) - timedelta(days=40)
-    for day in range(35):
+    start = datetime.now(timezone.utc) - timedelta(days=320)
+    for day in range(305):
         (drive / f"fee-backup-{start + timedelta(days=day):%Y%m%dT%H%M%SZ}.db.enc").touch()
     (drive / "my-notes.txt").touch()
     newest = core.run_backup()
@@ -143,14 +143,39 @@ def test_only_thirty_backups_are_kept(env):
     assert (drive / "my-notes.txt").exists()
 
 
-def test_due_every_ten_days_at_two_am_ist(env):
-    first_slot = datetime(2027, 1, 1, 20, 30, tzinfo=timezone.utc)  # 02:00 IST on Jan 2
-    assert core.latest_slot(first_slot) == first_slot
-    assert core.latest_slot(first_slot - timedelta(seconds=1)) == first_slot - timedelta(days=1)
-    core.write_status(last_success=(first_slot + timedelta(minutes=5)).isoformat())
-    next_slot = first_slot + timedelta(days=10)
-    assert not core.is_due(next_slot - timedelta(seconds=1))
-    assert core.is_due(next_slot)
+def test_backup_request_is_queued_only_when_enabled(env, monkeypatch):
+    monkeypatch.setenv("BACKUP_ENABLED", "true")
+    assert core.request_backup() is True
+    marker = core.state_dir() / "pending"
+    assert marker.is_file()
+    monkeypatch.setenv("BACKUP_ENABLED", "false")
+    assert core.request_backup() is False
+
+
+def test_learning_asset_encryption_round_trip(tmp_path):
+    source = tmp_path / "lecture.mp4"
+    encrypted = tmp_path / "lecture.mp4.enc"
+    restored = tmp_path / "lecture-restored.mp4"
+    payload = b"student learning resource" * 10000
+    source.write_bytes(payload)
+    key = bytes.fromhex("ab" * 32)
+
+    core._encrypt_asset_file(source, encrypted, key)
+    assert encrypted.read_bytes().startswith(core.ASSET_MAGIC)
+    assert encrypted.read_bytes() != payload
+    core._decrypt_asset_file(encrypted, restored, key)
+    assert restored.read_bytes() == payload
+
+
+def test_learning_asset_encryption_rejects_wrong_key(tmp_path):
+    source = tmp_path / "lecture.pdf"
+    encrypted = tmp_path / "lecture.pdf.enc"
+    restored = tmp_path / "restored.pdf"
+    source.write_bytes(b"private resource data")
+    core._encrypt_asset_file(source, encrypted, bytes.fromhex("ab" * 32))
+
+    with pytest.raises(core.BackupError, match="Cannot decrypt"):
+        core._decrypt_asset_file(encrypted, restored, bytes.fromhex("cd" * 32))
 
 
 def test_fresh_project_skips_without_retrying(env):
