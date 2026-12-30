@@ -137,7 +137,7 @@ def fee_report():
     for student in students:
         record = record_map.get(student.id)
         due = Decimal(record.amount if record else (student.monthly_fee or 0))
-        paid = Decimal(record.paid_amount or 0) if record else Decimal("0.00")
+        paid = (Decimal(record.paid_amount or 0) if Decimal(record.paid_amount or 0) > 0 else Decimal(record.amount or 0)) if record and record.status == "paid" else (Decimal(record.paid_amount or 0) if record else Decimal("0.00"))
         if due > 0 and paid >= due:
             status = "paid"
         elif paid > 0:
