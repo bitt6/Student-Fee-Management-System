@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ resource.title }} · Learning Library{% endblock %}
+{% block content %}
+<main class="student-page learning-page">
+  <header class="student-top">
+    <a class="symbol-mark" href="{{ url_for('student.dashboard') }}">✳</a>
+    <div class="student-top-actions">
+      <a class="brutal-button compact-button" href="{{ url_for('student.learning_library', subject=resource.subject, type=resource.resource_type) }}">BACK TO LIBRARY</a>
+      <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+    </div>
+  </header>
+  <section class="resource-detail-heading">
+    <p class="eyebrow">{{ resource.subject|replace('_', ' ')|upper }} · {{ resource.resource_type|upper }}</p>
+    <h1>{{ resource.title }}</h1>
+    {% if resource.description %}<p class="welcome-description">{{ resource.description }}</p>{% endif %}
+    <p class="resource-meta">{{ resource.original_filename }} · {{ resource.file_size_label }}</p>
+  </section>
+  <section class="resource-viewer panel">
+    {% if resource.resource_type == 'lecture' %}
+      <video class="learning-video" controls playsinline preload="metadata">
+        <source src="{{ file_url }}" type="{{ resource.content_type }}">
+        Your browser cannot play this video. Use the download button below.
+      </video>
+    {% else %}
+      <div class="pdf-viewer-wrap">
+        <iframe class="learning-pdf" src="{{ file_url }}" title="{{ resource.title }} PDF preview" loading="lazy"></iframe>
+      </div>
+    {% endif %}
+  </section>
+  <div class="resource-detail-actions">
+    <a class="brutal-button button-red" href="{{ download_url }}">DOWNLOAD {{ 'VIDEO' if resource.resource_type == 'lecture' else 'PDF' }} <span>↓</span></a>
+    <a class="brutal-button" href="{{ url_for('student.learning_library', subject=resource.subject, type=resource.resource_type) }}">MORE {{ 'LECTURES' if resource.resource_type == 'lecture' else 'PDFS' if resource.resource_type == 'pdf' else 'SUGGESTIONS' }}</a>
+  </div>
+  <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>STUDY ONE STEP AT A TIME <b>✳</b></span></footer>
+</main>
+{% endblock %}
