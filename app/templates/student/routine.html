@@ -1,18 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Class Routine · Student{% endblock %}
+{% block title %}Public Class Routine · Learn. Improve. Repeat.{% endblock %}
 {% block content %}
 <main class="student-page learning-page">
-  <header class="student-top">
-    <a class="symbol-mark" href="{{ url_for('student.dashboard') }}">✳</a>
+  <header class="student-top public-routine-top">
+    <a class="symbol-mark" href="{{ url_for('main.home') }}">✳</a>
     <div class="student-top-actions">
-      <a class="brutal-button compact-button" href="{{ url_for('student.dashboard') }}">MY DASHBOARD</a>
-      <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+      {% if current_user.is_authenticated and current_user.account_type == 'admin' %}
+        <a class="brutal-button routine-nav-button" href="{{ url_for('admin.dashboard') }}">ADMIN DASHBOARD <span>↗</span></a>
+      {% elif current_user.is_authenticated and current_user.account_type == 'student' %}
+        <a class="brutal-button routine-nav-button" href="{{ url_for('student.dashboard') }}">MY DASHBOARD <span>↗</span></a>
+      {% else %}
+        <a class="brutal-button routine-nav-button" href="{{ url_for('main.home') }}">HOME <span>↗</span></a>
+      {% endif %}
     </div>
   </header>
-  <section class="routine-student-heading">
-    <p class="eyebrow">YOUR WEEKLY PLAN · CLASS SCHEDULE</p>
+  <section class="routine-student-heading" data-reveal>
+    <p class="eyebrow">WEEKLY TEACHING PLAN · OPEN TO EVERYONE</p>
     <h1>Class <span>Routine.</span></h1>
-    <p class="welcome-description">Your weekly teaching days, subjects and class timings.</p>
+    <p class="welcome-description">See the days, subjects and class timings without signing in.</p>
   </section>
   <section class="routine-week-grid">
     {% for day in weekdays %}
@@ -26,6 +31,6 @@
     </article>
     {% endfor %}
   </section>
-  <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>YOUR CLASS ROUTINE <b>✳</b></span></footer>
+  <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>WEEKLY CLASS ROUTINE <b>✳</b></span></footer>
 </main>
 {% endblock %}
