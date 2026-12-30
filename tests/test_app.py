@@ -659,7 +659,7 @@ def test_admin_can_publish_manage_and_student_can_view_notices(app, client):
         db.session.add(student)
         db.session.commit()
 
-    assert client.get("/student/").status_code == 302
+    assert client.get("/student/").status_code == 403
     client.post(
         "/student/login",
         data={"student_code": "NOTICE-01", "access_code": "notice-pass"},
@@ -669,7 +669,19 @@ def test_admin_can_publish_manage_and_student_can_view_notices(app, client):
     assert b"Class test" in dashboard.data
     assert b"The class test is on Friday." in dashboard.data
 
-    client.post(f"/admin/notices/{notice_id}/toggle")
+    # A student cannot change notice publication state.
+    assert client.post(f"/admin/notices/{notice_id}/toggle").status_code == 403
+
+    # Switch back to the administrator account to unpublish the notice.
+    client.get("/admin/login")
+    login_admin(client)
+    assert client.post(f"/admin/notices/{notice_id}/toggle").status_code == 302
+
+    client.get("/student/login")
+    client.post(
+        "/student/login",
+        data={"student_code": "NOTICE-01", "access_code": "notice-pass"},
+    )
     dashboard = client.get("/student/")
     assert dashboard.status_code == 200
     assert b"The class test is on Friday." not in dashboard.data
