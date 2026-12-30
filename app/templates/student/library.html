@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Learning Library · Student{% endblock %}
+{% block content %}
+<main class="student-page learning-page">
+  <header class="student-top">
+    <a class="symbol-mark" href="{{ url_for('student.dashboard') }}">✳</a>
+    <div class="student-top-actions">
+      <a class="brutal-button compact-button" href="{{ url_for('student.dashboard') }}">MY DASHBOARD</a>
+      <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+    </div>
+  </header>
+  <section class="library-student-hero" data-reveal>
+    <p class="eyebrow">YOUR STUDY SPACE · LEARN EVERY DAY</p>
+    <h1>Learning <span>Library.</span></h1>
+    <p class="welcome-description">Lectures, chapter PDFs and exam suggestions — together in one place.</p>
+  </section>
+
+  <section class="library-subject-picker" aria-label="Choose a subject">
+    <a class="subject-filter-card {{ 'is-selected' if subject_filter == 'math' else '' }}" href="{{ url_for('student.learning_library', subject='math', type=type_filter) }}">
+      <span>01 · MATHEMATICS</span><strong>Math</strong><b>∑</b>
+    </a>
+    <a class="subject-filter-card {{ 'is-selected' if subject_filter == 'physical_science' else '' }}" href="{{ url_for('student.learning_library', subject='physical_science', type=type_filter) }}">
+      <span>02 · PHYSICAL SCIENCE</span><strong>Physical Science</strong><b>⚗</b>
+    </a>
+    <a class="subject-filter-card {{ 'is-selected' if subject_filter == 'life_science' else '' }}" href="{{ url_for('student.learning_library', subject='life_science', type=type_filter) }}">
+      <span>03 · LIFE SCIENCE</span><strong>Life Science</strong><b>✿</b>
+    </a>
+  </section>
+
+  <section class="library-type-bar">
+    <a class="{{ 'active' if type_filter == 'all' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='all') }}">ALL MATERIAL</a>
+    <a class="{{ 'active' if type_filter == 'lecture' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='lecture') }}">LECTURES <span>{{ counts.lecture }}</span></a>
+    <a class="{{ 'active' if type_filter == 'pdf' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='pdf') }}">PDFs <span>{{ counts.pdf }}</span></a>
+    <a class="{{ 'active' if type_filter == 'suggestion' else '' }}" href="{{ url_for('student.learning_library', subject=subject_filter, type='suggestion') }}">SUGGESTIONS <span>{{ counts.suggestion }}</span></a>
+  </section>
+
+  <section class="resource-list-grid student-resource-grid">
+    {% for item in resources %}
+    <article class="student-resource-card" data-reveal>
+      <div class="resource-card-top">
+        <span class="resource-kind kind-{{ item.resource_type }}">
+          {% if item.resource_type == 'lecture' %}▶ LECTURE{% elif item.resource_type == 'suggestion' %}✳ SUGGESTION{% else %}▤ PDF{% endif %}
+        </span>
+        <span class="resource-size">{{ item.file_size_label }}</span>
+      </div>
+      <p class="eyebrow">{{ subjects[item.subject] }}</p>
+      <h2>{{ item.title }}</h2>
+      {% if item.description %}<p>{{ item.description }}</p>{% endif %}
+      <div class="resource-card-bottom">
+        <small>{{ item.original_filename }}</small>
+        <a class="brutal-button compact-button button-red" href="{{ url_for('student.learning_resource_detail', resource_id=item.id) }}">OPEN <span>↗</span></a>
+      </div>
+    </article>
+    {% else %}
+    <div class="empty-library panel" data-reveal>
+      <div class="empty-icon">⌕</div>
+      <h3>No material in this section yet</h3>
+      <p>New lectures, PDFs and suggestions uploaded by your administrator will appear here.</p>
+      <a class="text-button" href="{{ url_for('student.learning_library') }}">VIEW ALL MATERIAL ↗</a>
+    </div>
+    {% endfor %}
+  </section>
+  <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>STUDENT LEARNING LIBRARY <b>✳</b></span></footer>
+</main>
+{% endblock %}
