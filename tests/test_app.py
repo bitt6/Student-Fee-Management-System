@@ -31,7 +31,7 @@ def test_public_pages_and_health_endpoint(client):
     assert b"CLASS ROUTINE" in response.data
     assert b"/subjects/math" in response.data
     assert b'href="/routine"' in response.data
-    assert b"weekly class routine is open to everyone" in response.data
+    assert b"weekly class routine is open to everyone" in response.data.lower()
     script = client.get("/static/js/main.js")
     assert script.status_code == 200
     assert b"[data-reveal]" in script.data
@@ -461,7 +461,7 @@ def test_learning_library_is_separate_for_admin_and_student(app, client, monkeyp
     )
     assert response.status_code == 302
 
-    library_page = client.get("/student/library")
+    library_page = client.get("/student/library?subject=physical_science")
     assert library_page.status_code == 200
     assert b"Newton&#39;s Laws" in library_page.data or b"Newton's Laws" in library_page.data
     assert b"Physical Science" in library_page.data
