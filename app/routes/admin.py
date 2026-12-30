@@ -231,7 +231,7 @@ def edit_student(student_id):
                     is_future = (fee_record.academic_year, fee_record.month_number) > (
                         today.year, today.month
                     )
-                    if is_future and Decimal(fee_record.paid_amount or 0) == 0:
+                    if is_future and fee_record.status != "paid" and Decimal(fee_record.paid_amount or 0) == 0:
                         fee_record.amount = fee
             if new_access_code:
                 student.set_access_code(new_access_code)
