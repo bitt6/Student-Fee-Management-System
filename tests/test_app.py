@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from app.extensions import db
+from app.extensions import client_ip_for_rate_limit, db
 from app.models import AdminUser, FeeRecord, LearningResource, LearningTopic, RoutineSlot, Student
 
 
@@ -20,6 +20,19 @@ def login_admin(client):
         data={"username": "admin", "password": "correct-horse-battery"},
         follow_redirects=False,
     )
+
+
+def test_rate_limit_uses_valid_railway_client_ip(app):
+    with app.test_request_context("/", headers={"X-Real-IP": "203.0.113.25"}):
+        assert client_ip_for_rate_limit() == "203.0.113.25"
+
+
+def test_rate_limit_falls_back_for_invalid_railway_client_ip(app):
+    with app.test_request_context(
+        "/", headers={"X-Real-IP": "not-an-ip"},
+        environ_base={"REMOTE_ADDR": "192.0.2.15"},
+    ):
+        assert client_ip_for_rate_limit() == "192.0.2.15"
 
 
 def test_public_pages_and_health_endpoint(client):
