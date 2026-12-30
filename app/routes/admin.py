@@ -95,7 +95,7 @@ def month_summary(year, month):
     for student in active_students:
         record = record_map.get(student.id)
         due = Decimal(record.amount if record else (student.monthly_fee or 0))
-        paid = Decimal(record.paid_amount or 0) if record else Decimal("0.00")
+        paid = (Decimal(record.paid_amount or 0) if Decimal(record.paid_amount or 0) > 0 else Decimal(record.amount or 0)) if record and record.status == "paid" else (Decimal(record.paid_amount or 0) if record else Decimal("0.00"))
         summary["expected"] += due
         summary["collected"] += paid
         summary["pending"] += max(due - paid, Decimal("0.00"))
