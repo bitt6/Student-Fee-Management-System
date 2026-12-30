@@ -542,7 +542,8 @@ def test_admin_routine_rejects_invalid_times_without_overwriting_existing(app, c
         data={"subjects_1": ["math"], "start_1_math": "18:00", "end_1_math": "17:00"},
         follow_redirects=False,
     )
-    assert invalid.status_code == 302
+    assert invalid.status_code == 200
+    assert b"End time must be later" in invalid.data
     with app.app_context():
         assert RoutineSlot.query.count() == original_count
         assert RoutineSlot.query.filter_by(weekday=0, subject="math").count() == 1
