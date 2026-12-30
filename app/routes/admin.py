@@ -1,5 +1,6 @@
 """Admin-only student and fee management views."""
 from datetime import date, datetime
+import os
 import uuid
 from decimal import Decimal, InvalidOperation
 from functools import wraps
@@ -680,6 +681,23 @@ def create_library_resource():
 @admin_required
 def delete_library_resource(resource_id):
     resource = db.get_or_404(LearningResource, resource_id)
+
+    # Preserve the actual file in encrypted Google Drive storage before deleting
+    # the only live R2 copy. If Drive backup fails, leave the resource untouched.
+    if os.getenv("BACKUP_ENABLED", "").lower() in {"1", "true", "yes"}:
+        try:
+            from backup.core import preserve_asset
+            preserve_asset(resource.object_key)
+        except Exception:
+            current_app.logger.exception(
+                "Could not preserve learning resource before deletion"
+            )
+            flash(
+                "Google Drive backup could not be completed. The file was not deleted.",
+                "error",
+            )
+            return redirect(url_for("admin.library"))
+
     try:
         get_r2_client().delete_object(
             Bucket=get_r2_bucket(),
