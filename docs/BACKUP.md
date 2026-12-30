@@ -1,18 +1,18 @@
 # Encrypted Google Drive backups
 
-The web service backs up its SQLite database every day at 2:00 AM IST:
+The web service backs up its SQLite database every 10 days at 2:00 AM IST. The next 10-day slot is measured from the last successful backup slot; missed slots are caught up when the service wakes:
 
 1. Copies the database with SQLite's online backup API (safe while the app is in use). The original is only read.
 2. Checks the copy (`integrity_check`, foreign keys, required tables).
 3. Encrypts it with AES-256-GCM.
 4. Uploads it with rclone, downloads it again and compares SHA-256 checksums.
-5. Only then removes old backups, keeping the newest file of each of the latest 30 days.
+5. Only then removes old backups, keeping the newest 30 backup dates (about 300 days at this schedule).
 
 A failed run is attempted 4 times (waiting 30 s, 2 min and 5 min), then again an hour later. A lock file stops two backups or restores from running at once. A database with no admin, students or fees is never uploaded.
 
 **Limits**
 
-- Railway's Free plan puts idle services to sleep, so exactly 2:00 cannot be guaranteed. If a run is missed, it happens the next time the app is awake. The GitHub workflow you add in step 5 wakes it just after 2:00, and GitHub may start scheduled jobs late.
+- Railway's Free plan puts idle services to sleep, so exactly 2:00 cannot be guaranteed. The GitHub workflow in step 5 wakes the service daily just after 2:00; the app itself uploads only when its 10-day interval is due. If a due slot is missed, it catches up the next time the app is awake. GitHub may start scheduled jobs late.
 - Nothing sends you an alert when a backup fails. Check `status` (step 6) from time to time.
 - The database must be on a Railway volume. Without one, data is lost on every redeploy.
 
@@ -90,7 +90,7 @@ Enable backups in one environment only. A second environment using the same fold
 
 `railpack.json` installs rclone during the build, and `gunicorn.conf.py` starts the scheduler with the web server. The start command does not change.
 
-## 5. Wake the app for the 2:00 run
+## 5. Wake the app daily for the 10-day scheduler
 
 First, on GitHub, choose **Add file → Create new file**, name it `.github/workflows/backup-wake.yml`, paste this and commit it to `main`. Committing to `main` redeploys the app.
 
@@ -98,7 +98,7 @@ First, on GitHub, choose **Add file → Create new file**, name it `.github/work
 name: Wake app for backup
 
 # Railway's Free plan puts idle services to sleep. This request, just after
-# 2:00 AM IST, wakes the app so its scheduler can run. It needs no secret.
+# 2:00 AM IST, wakes the app so its scheduler can check whether the 10-day interval is due. It needs no secret.
 # Set the repository variable APP_URL (for example https://name.up.railway.app).
 
 on:
