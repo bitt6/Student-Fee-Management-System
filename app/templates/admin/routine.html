@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Class Routine · Admin{% endblock %}
+{% block content %}
+<main class="form-page admin-routine-page">
+  <div class="form-page-top">
+    <a class="back-link" href="{{ url_for('admin.dashboard') }}">← ADMIN DASHBOARD</a>
+    <form class="topbar-logout" method="post" action="{{ url_for('auth.logout') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="text-button" type="submit">SIGN OUT ↗</button></form>
+  </div>
+  <section class="library-heading">
+    <p class="eyebrow">WEEKLY TEACHING PLAN · ADMIN CONTROL</p>
+    <h1>Class <span>Routine.</span></h1>
+    <p class="welcome-description">Select the days you will teach, then choose one, two or all three subjects and set a separate time for each lesson. Leave a day unselected when there is no class.</p>
+  </section>
+  <form method="post" action="{{ url_for('admin.routine') }}" id="routineForm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="routine-editor-grid">
+      {% for day in weekdays %}
+      <article class="routine-day-card" data-reveal>
+        <div class="routine-day-head"><h2>{{ day.name }}</h2><span>{{ day.short }} · {{ schedule[day.index]|length }} LESSON(S)</span></div>
+        <div class="routine-subject-options">
+          {% for key,label in subjects.items() %}
+          <label class="routine-subject-choice"><input type="checkbox" name="subjects_{{ day.index }}" value="{{ key }}" data-day="{{ day.index }}" data-subject="{{ key }}" {% if schedule[day.index]|selectattr('subject','equalto',key)|list %}checked{% endif %}><span>{{ label }}</span></label>
+          {% endfor %}
+        </div>
+        {% for key,label in subjects.items() %}
+          {% set selected_slot = schedule[day.index]|selectattr('subject','equalto',key)|first %}
+          <div class="routine-time-fields" data-fields="{{ day.index }}-{{ key }}" {% if not selected_slot %}style="display:none"{% else %}style="display:grid"{% endif %}>
+            <label>START TIME<input type="time" name="start_{{ day.index }}_{{ key }}" value="{{ selected_slot.start_time if selected_slot else '16:00' }}" {% if selected_slot %}required{% endif %}></label>
+            <label>END TIME<input type="time" name="end_{{ day.index }}_{{ key }}" value="{{ selected_slot.end_time if selected_slot else '17:00' }}" {% if selected_slot %}required{% endif %}></label>
+          </div>
+        {% endfor %}
+      </article>
+      {% endfor %}
+    </div>
+    <div class="routine-save-row">
+      <p>Only the selected days and subjects will be shown to students. Saving replaces the previous weekly routine.</p>
+      <button class="brutal-button button-red" type="submit">SAVE WEEKLY ROUTINE <span>↗</span></button>
+    </div>
+  </form>
+  <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>ADMIN ROUTINE CONTROL <b>✳</b></span></footer>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const form = document.getElementById("routineForm");
+  if (!form) return;
+  form.querySelectorAll("[data-subject]").forEach((checkbox) => {
+    const wrapper = form.querySelector('[data-fields="' + checkbox.dataset.day + '-' + checkbox.dataset.subject + '"]');
+    const inputs = wrapper ? wrapper.querySelectorAll("input") : [];
+    const update = () => {
+      const active = checkbox.checked;
+      wrapper.style.display = active ? "grid" : "none";
+      inputs.forEach((input) => { input.required = active; });
+    };
+    checkbox.addEventListener("change", update);
+    update();
+  });
+})();
+</script>
+{% endblock %}
