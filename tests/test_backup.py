@@ -9,7 +9,7 @@ import pytest
 
 from backup import core
 
-pytestmark = pytest.mark.skipif(not shutil.which("rclone"), reason="rclone not installed")
+requires_rclone = pytest.mark.skipif(not shutil.which("rclone"), reason="rclone not installed")
 
 
 @pytest.fixture()
@@ -44,6 +44,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+@requires_rclone
 def test_backup_is_encrypted_and_restores_into_an_empty_project(env):
     tmp_path, database = env
     before = digest(database)
@@ -58,6 +59,7 @@ def test_backup_is_encrypted_and_restores_into_an_empty_project(env):
     assert core.read_status()["last_file"] == name
 
 
+@requires_rclone
 def test_restore_protects_existing_data(env):
     _, database = env
     core.run_backup()
@@ -72,6 +74,7 @@ def test_restore_protects_existing_data(env):
     assert sqlite3.connect(safety).execute(query).fetchone() == ("Changed",)
 
 
+@requires_rclone
 def test_wrong_key_and_tampering_are_rejected(env, monkeypatch):
     tmp_path, _ = env
     name = core.run_backup()
@@ -125,6 +128,7 @@ def test_corrupted_upload_is_detected(env, monkeypatch):
     assert "last_success" not in core.read_status()
 
 
+@requires_rclone
 def test_only_thirty_backups_are_kept(env):
     tmp_path, _ = env
     drive = tmp_path / "drive"
