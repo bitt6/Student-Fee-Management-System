@@ -162,7 +162,7 @@ def test_fresh_project_skips_without_retrying(env):
 
 def test_missing_database_after_a_success_is_a_failure(env):
     _, database = env
-    core.run_backup()
+    core.write_status(last_success=datetime.now(timezone.utc).isoformat())
     database.unlink()
     with pytest.raises(core.BackupError, match="missing"):
         core.run_backup(sleep=lambda _: None)
