@@ -125,7 +125,7 @@ def test_corrupted_upload_is_detected(env, monkeypatch):
     assert "last_success" not in core.read_status()
 
 
-def test_only_thirty_daily_backups_are_kept(env):
+def test_only_thirty_backups_are_kept(env):
     tmp_path, _ = env
     drive = tmp_path / "drive"
     drive.mkdir()
@@ -135,17 +135,18 @@ def test_only_thirty_daily_backups_are_kept(env):
     (drive / "my-notes.txt").touch()
     newest = core.run_backup()
     names = core.list_backups()
-    assert len(names) == core.KEEP_DAYS and names[0] == newest
+    assert len(names) == core.KEEP_BACKUPS and names[0] == newest
     assert (drive / "my-notes.txt").exists()
 
 
-def test_due_at_two_am_ist(env):
-    two_am = datetime(2027, 1, 10, 20, 30, tzinfo=timezone.utc)  # 02:00 IST on the 11th
-    assert core.latest_slot(two_am) == two_am
-    assert core.latest_slot(two_am - timedelta(seconds=1)) == two_am - timedelta(days=1)
-    core.write_status(last_success=(two_am - timedelta(hours=1)).isoformat())
-    assert not core.is_due(two_am - timedelta(minutes=1))
-    assert core.is_due(two_am)
+def test_due_every_ten_days_at_two_am_ist(env):
+    first_slot = datetime(2027, 1, 1, 20, 30, tzinfo=timezone.utc)  # 02:00 IST on Jan 2
+    assert core.latest_slot(first_slot) == first_slot
+    assert core.latest_slot(first_slot - timedelta(seconds=1)) == first_slot - timedelta(days=1)
+    core.write_status(last_success=(first_slot + timedelta(minutes=5)).isoformat())
+    next_slot = first_slot + timedelta(days=10)
+    assert not core.is_due(next_slot - timedelta(seconds=1))
+    assert core.is_due(next_slot)
 
 
 def test_fresh_project_skips_without_retrying(env):
