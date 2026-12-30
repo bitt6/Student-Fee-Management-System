@@ -470,7 +470,7 @@ def run_backup(sleep=time.sleep):
         if name is None:
             log.warning("Skipped: there is no admin, student or fee data to back up yet.")
             return None
-        write_status(last_success=started, last_file=name, last_error=None)
+        write_status(last_success=started, last_file=name, last_error=None, asset_sync_version=1)
         try:
             prune(name)
         except BackupError as error:
@@ -528,6 +528,10 @@ def schedule() -> None:
     if claimed.exists():
         request_backup()
         claimed.unlink(missing_ok=True)
+
+    # One baseline backup after this version is deployed also mirrors existing R2 files.
+    if read_status().get("asset_sync_version") != 1:
+        request_backup()
 
     log.info(
         "Event-driven backup worker started (debounce %d seconds).",
