@@ -689,3 +689,8 @@ td{padding:15px 12px}
   .notice-admin-heading,.student-notice-meta{flex-direction:column;gap:6px}
   .notice-admin-item{padding:14px}
 }
+
+/* Global language switch */
+.language-toggle{position:fixed;right:16px;bottom:16px;z-index:90;min-height:40px;padding:0 14px;border:2px solid var(--line);background:var(--red);color:#fff;box-shadow:var(--shadow-small);font:600 10px "DM Mono",monospace;letter-spacing:.04em;cursor:pointer}
+.language-toggle:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.language-toggle:focus-visible{outline:3px solid #8daeb5;outline-offset:3px}
