@@ -12,12 +12,16 @@
     </div>
   </section>
   <section class="public-subjects">
-    <p class="eyebrow">YOUR LEARNING SPACE</p>
-    <div class="public-subject-grid">
-      <div class="public-subject card-math"><span>01</span><strong>Math</strong><b>∑</b></div>
-      <div class="public-subject card-physical"><span>02</span><strong>Physical Science</strong><b>⚗</b></div>
-      <div class="public-subject card-life"><span>03</span><strong>Life Science</strong><b>✿</b></div>
+    <div class="public-section-heading">
+      <div><p class="eyebrow">YOUR LEARNING SPACE</p><h2>Choose a subject</h2></div>
+      <a class="public-routine-link" href="{{ url_for('student.class_routine') }}">▦ &nbsp; CLASS ROUTINE <span>↗</span></a>
     </div>
+    <div class="public-subject-grid">
+      <a class="public-subject card-math" href="{{ url_for('student.learning_library', subject='math') }}"><span>01</span><strong>Math</strong><b>∑</b><small>OPEN SUBJECT ↗</small></a>
+      <a class="public-subject card-physical" href="{{ url_for('student.learning_library', subject='physical_science') }}"><span>02</span><strong>Physical Science</strong><b>⚗</b><small>OPEN SUBJECT ↗</small></a>
+      <a class="public-subject card-life" href="{{ url_for('student.learning_library', subject='life_science') }}"><span>03</span><strong>Life Science</strong><b>✿</b><small>OPEN SUBJECT ↗</small></a>
+    </div>
+    <p class="public-help-note">Student login is required to view topics and the published class routine.</p>
   </section>
   <footer class="footer"><span>LEARN. IMPROVE. REPEAT.</span><span>MADE FOR STEADY PROGRESS <b>✳</b></span></footer>
 </main>
