@@ -428,10 +428,10 @@ def backup_once(key: bytes):
         snapshot = scratch / "snapshot.db"
         copy_database(source, snapshot)
         check_integrity(snapshot)
-        sync_assets(snapshot, key)
         if not has_data(snapshot):
             # Never let a fresh or wiped database push real backups out of rotation.
             return None
+        sync_assets(snapshot, key)
         plain = snapshot.read_bytes()
         sealed = encrypt(plain, key)
         if decrypt(sealed, key) != plain:
