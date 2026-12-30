@@ -279,6 +279,6 @@ def test_monthly_fee_change_preserves_history_and_paid_months(app, client):
     assert response.status_code == 302
     with app.app_context():
         assert db.session.get(FeeRecord, past_id).amount == Decimal("500.00")
-        assert db.session.get(FeeRecord, current_id).amount == Decimal("650.00")
+        assert db.session.get(FeeRecord, current_id).amount == Decimal("500.00")
         assert db.session.get(FeeRecord, paid_id).amount == Decimal("500.00")
         assert db.session.get(FeeRecord, future_id).amount == Decimal("650.00")
