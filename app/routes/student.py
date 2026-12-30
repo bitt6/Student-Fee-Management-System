@@ -65,10 +65,8 @@ def dashboard():
 
 
 @student_bp.get("/routine")
-@login_required
 def class_routine():
-    if getattr(current_user, "account_type", None) != "student":
-        abort(403)
+    # Public read-only view. Only editing the timetable is admin-protected.
     return render_template(
         "student/routine.html",
         student=current_user,
@@ -121,6 +119,10 @@ def learning_library():
             ).count()
             topic_counts[topic.id][key] = count
             counts[key] += count
+
+    # A selected category should show only chapters that contain that category.
+    if type_filter in LIBRARY_TYPES:
+        topics = [topic for topic in topics if topic_counts[topic.id][type_filter] > 0]
 
     # Keep older resources uploaded before topics were introduced accessible.
     legacy_query = LearningResource.query.filter_by(is_published=True, topic_id=None)
