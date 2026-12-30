@@ -21,7 +21,7 @@
       <article class="routine-mini-day">
         <strong>{{ day.short }}</strong>
         {% for slot in schedule[day.index] %}
-          <div class="routine-mini-slot"><b>{{ routine_subjects[slot.subject] }}</b><span>{{ slot.start_time }}–{{ slot.end_time }}</span></div>
+          <div class="routine-mini-slot"><b>{{ routine_subjects[slot.subject] }}</b><span>{{ slot.start_time_display }}–{{ slot.end_time_display }}</span></div>
         {% else %}
           <small>{{ 'No class' if has_any_routine else 'Not published yet' }}</small>
         {% endfor %}
