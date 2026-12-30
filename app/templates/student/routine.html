@@ -19,7 +19,7 @@
     <article class="routine-week-card {{ 'is-empty' if not schedule[day.index] else '' }}" data-reveal>
       <div class="routine-week-title"><h2>{{ day.name }}</h2><span>{{ day.short }}</span></div>
       {% for slot in schedule[day.index] %}
-      <div class="routine-slot"><strong>{{ routine_subjects[slot.subject] }}</strong><time>{{ slot.start_time }}–{{ slot.end_time }}</time></div>
+      <div class="routine-slot"><strong>{{ routine_subjects[slot.subject] }}</strong><time>{{ slot.start_time_display }}–{{ slot.end_time_display }}</time></div>
       {% else %}
       <p class="routine-empty-note">{{ 'No class scheduled' if has_any_routine else 'Routine not published yet' }}</p>
       {% endfor %}
