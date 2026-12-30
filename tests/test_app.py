@@ -254,8 +254,8 @@ def test_monthly_fee_change_preserves_history_and_paid_months(app, client):
         )
         paid = FeeRecord(
             student_id=student.id, academic_year=today.year + 1,
-            month_number=2, amount=Decimal("500.00"), status="paid",
-            paid_on=today,
+            month_number=2, amount=Decimal("500.00"), paid_amount=Decimal("500.00"),
+            status="paid", paid_on=today,
         )
         future = FeeRecord(
             student_id=student.id, academic_year=today.year + 1,
