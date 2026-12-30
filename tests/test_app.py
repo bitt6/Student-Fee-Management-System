@@ -2,6 +2,7 @@ from datetime import date
 from decimal import Decimal
 
 from app.extensions import client_ip_for_rate_limit, db
+from app.routes.auth import login_rate_limit_key
 from app.models import AdminUser, FeeRecord, LearningResource, LearningTopic, RoutineSlot, Student
 
 
@@ -652,3 +653,58 @@ def test_subject_library_shows_only_selected_subject_and_three_large_categories(
     assert b"Life Science" not in response.data
     assert b"ALL TOPICS" not in response.data
     assert b"material-category-card" in response.data
+
+
+def test_login_rate_limit_key_is_scoped_to_student_account(app):
+    with app.test_request_context(
+        "/student/login", method="POST",
+        data={"student_code": "STU-100", "access_code": "wrong"},
+    ):
+        first = login_rate_limit_key()
+    with app.test_request_context(
+        "/student/login", method="POST",
+        data={"student_code": "stu-100", "access_code": "another-wrong"},
+    ):
+        same_account = login_rate_limit_key()
+    with app.test_request_context(
+        "/student/login", method="POST",
+        data={"student_code": "STU-101", "access_code": "wrong"},
+    ):
+        another_account = login_rate_limit_key()
+
+    assert first == same_account
+    assert first != another_account
+
+
+def test_login_rate_limit_key_is_separate_for_admin_accounts(app):
+    with app.test_request_context(
+        "/admin/login", method="POST",
+        data={"username": "Teacher", "password": "wrong"},
+    ):
+        first = login_rate_limit_key()
+    with app.test_request_context(
+        "/admin/login", method="POST",
+        data={"username": "teacher", "password": "another-wrong"},
+    ):
+        same_account = login_rate_limit_key()
+
+    assert first == same_account
+    assert first.startswith("admin:")
+
+
+def test_home_shows_floating_whatsapp_control_without_fake_destination(app, client):
+    app.config["WHATSAPP_NUMBER"] = ""
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b"whatsapp-float" in response.data
+    assert b"Contact Teacher" in response.data
+    assert b"is-unconfigured" in response.data
+    assert b"wa.me/" not in response.data
+
+
+def test_home_links_whatsapp_button_to_configured_teacher_number(app, client):
+    app.config["WHATSAPP_NUMBER"] = "919876543210"
+    response = client.get("/")
+    assert response.status_code == 200
+    assert b'href="https://wa.me/919876543210?text=' in response.data
+    assert b"Contact Teacher" in response.data
